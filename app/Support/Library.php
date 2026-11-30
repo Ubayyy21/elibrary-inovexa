@@ -77,6 +77,21 @@ class Library
     /** Detail tambahan anggota hasil impor, diindeks dengan nomor kartu anggota. */
     public array $memberProfiles = [];
 
+    /** Metadata koleksi digital yang diunggah petugas. */
+    public array $digitalCollections = [];
+
+    /** Riwayat broadcast notifikasi dari petugas. */
+    public array $broadcasts = [];
+
+    /** Konfigurasi kop, stempel, dan tanda tangan dokumen laporan. */
+    public array $reportLetterhead = [];
+
+    /** Jadwal pembuatan laporan otomatis. */
+    public array $reportSchedules = [];
+
+    /** Laporan kustom yang dibuat petugas. */
+    public array $customReports = [];
+
     public array $cfg = ['dur' => 7, 'fine' => 1000];
 
     public int $lastId = 20;
@@ -482,6 +497,95 @@ class Library
         $this->save();
 
         return true;
+    }
+
+    // ---------------------------------------------------------------------
+    // E-Library: koleksi digital & konten bacaan
+    // ---------------------------------------------------------------------
+
+    /** @param array<string, string|int> $collection */
+    public function addDigitalCollection(array $collection): void
+    {
+        $this->digitalCollections[] = [
+            'id' => 'DIG-'.str_pad((string) (count($this->digitalCollections) + 1), 5, '0', STR_PAD_LEFT),
+            'title' => (string) $collection['title'],
+            'author' => (string) $collection['author'],
+            'category' => (string) ($collection['category'] ?? 'Koleksi Digital'),
+            'format' => (string) $collection['format'],
+            'license' => (string) ($collection['license'] ?? 'Akses Terbuka'),
+            'filename' => (string) ($collection['filename'] ?? ''),
+            'path' => (string) ($collection['path'] ?? ''),
+            'size' => (string) ($collection['size'] ?? ''),
+            'status' => (string) ($collection['status'] ?? 'AKTIF'),
+            'readers' => (int) ($collection['readers'] ?? 0),
+            'uploaded_at' => Carbon::now()->toDateTimeString(),
+        ];
+    }
+
+    /** @param array<string, string> $broadcast */
+    public function recordBroadcast(array $broadcast): void
+    {
+        array_unshift($this->broadcasts, [
+            'id' => 'BC-'.Carbon::now()->format('YmdHis'),
+            'title' => (string) $broadcast['title'],
+            'message' => (string) $broadcast['message'],
+            'channel' => (string) $broadcast['channel'],
+            'recipient' => (string) $broadcast['recipient'],
+            'sent_by' => (string) $broadcast['sent_by'],
+            'created_at' => Carbon::now()->toDateTimeString(),
+        ]);
+    }
+
+    // ---------------------------------------------------------------------
+    // Laporan: kop dokumen, penjadwalan, & laporan kustom
+    // ---------------------------------------------------------------------
+
+    /** @param array<string, string|bool> $letterhead */
+    public function saveReportLetterhead(array $letterhead): void
+    {
+        $this->reportLetterhead = $letterhead;
+    }
+
+    /** @param array<string, string> $schedule */
+    public function addReportSchedule(array $schedule): void
+    {
+        $this->reportSchedules[] = [
+            'id' => 'SCH-'.str_pad((string) (count($this->reportSchedules) + 1), 3, '0', STR_PAD_LEFT),
+            'report' => (string) $schedule['report'],
+            'frequency' => (string) $schedule['frequency'],
+            'delivery_time' => (string) $schedule['delivery_time'],
+            'channel' => (string) $schedule['channel'],
+            'destination' => (string) $schedule['destination'],
+            'created_by' => session('user')['n'] ?? 'Admin',
+        ];
+    }
+
+    public function removeReportSchedule(int $index): bool
+    {
+        if (! isset($this->reportSchedules[$index])) {
+            return false;
+        }
+
+        unset($this->reportSchedules[$index]);
+        $this->reportSchedules = array_values($this->reportSchedules);
+
+        return true;
+    }
+
+    /** @param array<string, mixed> $report */
+    public function addCustomReport(array $report): void
+    {
+        $this->customReports[] = [
+            'id' => 'RPT-CUS-'.now()->format('Ymd').'-'.str_pad((string) (count($this->customReports) + 1), 3, '0', STR_PAD_LEFT),
+            'title' => (string) $report['title'],
+            'source' => (string) $report['source'],
+            'period' => (string) $report['period'],
+            'date_from' => (string) $report['date_from'],
+            'date_to' => (string) $report['date_to'],
+            'formats' => (array) $report['formats'],
+            'author' => (string) $report['author'],
+            'created_at' => Carbon::now()->translatedFormat('d M Y, H:i').' WIB',
+        ];
     }
 
     // ---------------------------------------------------------------------
