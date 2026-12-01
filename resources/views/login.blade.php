@@ -34,7 +34,7 @@
 @php 
     $L = \App\Support\Library::LOGIN[$role]; 
     $tabTitles = [
-        'member' => ['Anggota (Pengunjung)', 'INX-2026-8820', 'Nomor NPM Anggota Perpustakaan', 'Gunakan nomor kartu fisik perpustakaan atau NIK 16 digit.', 'Masuk ke Portal Anggota'],
+        'member' => ['Anggota (Pengunjung)', 'INX-2026-8820', 'Email / Nomor ID Anggota / NIK', 'Gunakan email terdaftar, nomor kartu fisik perpustakaan, atau NIK 16 digit.', 'Masuk ke Portal Anggota'],
         'admin'  => ['Admin Pegawai', 'admin', 'Nomor ID / NIP Pegawai Perpustakaan', 'Masukkan nomor induk staf perpustakaan daerah.', 'Masuk ke Meja Admin Pegawai'],
         'super'  => ['Super Admin', 'super', 'Nomor ID Super Admin Perpustakaan', 'Masukkan ID khusus pusat pengelola sistem.', 'Masuk ke Portal Super Admin'],
     ];
@@ -116,7 +116,7 @@
                 <label for="u" style="font-size:12px;font-weight:600;display:block;margin-bottom:4px">{{ $currentTab[2] }}</label>
                 <div style="position:relative">
                     <span style="position:absolute;left:12px;top:11px;color:var(--m);font-size:13px" aria-hidden="true"><x-icon name="id-card"/></span>
-                    <input class="in" id="u" name="id" value="{{ old('id') }}" placeholder="Masukkan nomor identitas akun" autocomplete="username" style="padding-left:36px" required>
+                    <input class="in" id="u" name="id" value="{{ old('id') }}" placeholder="{{ $role === 'member' ? 'Masukkan email, ID anggota, atau NIK' : 'Masukkan nomor identitas akun' }}" autocomplete="username" style="padding-left:36px" required>
                 </div>
                 <div style="font-size:11px;color:var(--m);margin:4px 0 12px">{{ $currentTab[3] }}</div>
 

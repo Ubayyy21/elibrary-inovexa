@@ -188,9 +188,11 @@
                                     Panduan Rute
                                 </button>
                             </div>
-                            <button type="button" class="resv-btn-cancel-link" onclick="toast('Reservasi dibatalkan')">
-                                Batalkan Reservasi
-                            </button>
+                            <form method="POST" action="{{ route('reserve.cancel', 1) }}" onsubmit="return confirm('Batalkan reservasi ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="resv-btn-cancel-link">Batalkan Reservasi</button>
+                            </form>
                         </div>
                     </div>
                 </div>

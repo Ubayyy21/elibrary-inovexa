@@ -74,6 +74,8 @@ XML);
         $this->assertArrayHasKey('3271040801990004', $library->accounts);
         $this->assertSame('Citra Anggraini', $library->accounts['3271040801990004']['name']);
         $this->assertSame(MemberImport::DEFAULT_PASSWORD, $library->accounts['3271040801990004']['pw']);
+        $this->assertSame('citra.anggraini@gemail.com', $library->accounts['3271040801990004']['email']);
+        $this->assertSame('citra.anggraini@gemail.com', $library->importedProfile($result['members'][0]['id'])['email']);
         $this->assertSame('Yogyakarta', $library->importedProfile($result['members'][0]['id'])['address']);
     }
 }

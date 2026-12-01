@@ -33,6 +33,10 @@ class AuthController extends Controller
         $lib = Library::load();
         $id = trim($data['id']);
 
+        if ($data['role'] === 'member' && filter_var($id, FILTER_VALIDATE_EMAIL)) {
+            $id = $lib->memberAccountIdByEmail($id) ?? $id;
+        }
+
         if ($lib->verify($id, $data['password'], $data['role'])) {
             $request->session()->regenerate();
 
