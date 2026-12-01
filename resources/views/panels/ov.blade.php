@@ -881,7 +881,10 @@
                             <span style="background:#fef3e7;color:#b45309;padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 28 Okt 2026 (3 Hari Lagi)</span>
                         </div>
                     </div>
-                    <button class="btn" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap" onclick="toast('Perpanjangan pinjam dicatat')">Perpanjang (1x)</button>
+                    <form method="POST" action="{{ route('loan.renew', 1) }}">
+                        @csrf
+                        <button class="btn" type="submit" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap">Perpanjang (1x)</button>
+                    </form>
                 </div>
 
                 <div style="background:#fcfbf9;border:1px solid var(--ln);border-radius:10px;padding:12px;display:flex;gap:12px;align-items:center">
@@ -897,7 +900,10 @@
                             <span style="background:#dcebe2;color:var(--ok);padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 01 Nov 2026</span>
                         </div>
                     </div>
-                    <button class="btn" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap" onclick="toast('Perpanjangan pinjam dicatat')">Perpanjang (1x)</button>
+                    <form method="POST" action="{{ route('loan.renew', 2) }}">
+                        @csrf
+                        <button class="btn" type="submit" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap">Perpanjang (1x)</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -931,7 +937,11 @@
 
                 <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
                     <small style="color:var(--m)">Perlihatkan kartu digital kepada pustakawan</small>
-                    <button class="btn ghost" style="color:#dc2626;border:1px solid #fecaca;font-size:11px;padding:5px 10px" onclick="toast('Reservasi dibatalkan')">Batalkan Reservasi</button>
+                    <form method="POST" action="{{ route('reserve.cancel', 1) }}" onsubmit="return confirm('Batalkan reservasi ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button class="btn ghost" type="submit" style="color:#dc2626;border:1px solid #fecaca;font-size:11px;padding:5px 10px">Batalkan Reservasi</button>
+                    </form>
                 </div>
             </div>
 

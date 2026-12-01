@@ -180,6 +180,10 @@ class Library
             if (! isset($this->accounts[$id])) {
                 $this->accounts[$id] = $acc;
             }
+
+            if (($this->accounts[$id]['role'] ?? '') === 'member') {
+                $this->accounts[$id]['email'] = $this->memberEmail($this->accounts[$id]['name']);
+            }
         }
 
         if (empty($this->auditLogs)) {
@@ -839,10 +843,54 @@ class Library
         return false;
     }
 
-    public function cancelReservation(int $bookId, string $who): void
+    public function cancelReservation(int $id, string $who): bool
     {
-        $this->resv = array_values(array_filter($this->resv, fn ($r) => ! ($r['b'] === $bookId && $r['w'] === $who)));
-        $this->logAudit('Reservasi', $who, 'Batalkan Reservasi', 'Membatalkan antrean buku #'.$bookId);
+        foreach ($this->resv as $index => $reservation) {
+            if (($reservation['id'] ?? null) !== $id || ($reservation['w'] ?? '') !== $who) {
+                continue;
+            }
+
+            unset($this->resv[$index]);
+            $this->resv = array_values($this->resv);
+            $this->logAudit('Reservasi', $who, 'Batalkan Reservasi', 'Membatalkan antrean buku #'.($reservation['b'] ?? ''));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array{success: bool, message: string}
+     */
+    public function renewLoan(int $id, string $who): array
+    {
+        foreach ($this->loans as $index => $loan) {
+            if (($loan['id'] ?? null) !== $id || ($loan['w'] ?? '') !== $who) {
+                continue;
+            }
+
+            if (! empty($loan['renewed_at'])) {
+                return ['success' => false, 'message' => 'Pinjaman ini sudah pernah diperpanjang'];
+            }
+
+            if ($this->fine($loan) > 0) {
+                return ['success' => false, 'message' => 'Pinjaman terlambat tidak dapat diperpanjang'];
+            }
+
+            if ($this->hasReservation($loan['b'], $who)) {
+                return ['success' => false, 'message' => 'Pinjaman tidak dapat diperpanjang karena sedang dalam antrean reservasi'];
+            }
+
+            $this->loans[$index]['d'] = Carbon::parse($loan['d'])->addDays($this->cfg['dur'] ?? 7)->toDateString();
+            $this->loans[$index]['renewed_at'] = Carbon::now()->toDateTimeString();
+            $book = $this->book($loan['b']);
+            $this->logAudit('Sirkulasi', $who, 'Perpanjang Peminjaman', 'Memperpanjang pinjaman "'.($book['t'] ?? 'Buku').'"');
+
+            return ['success' => true, 'message' => 'Masa pinjam berhasil diperpanjang'];
+        }
+
+        return ['success' => false, 'message' => 'Data pinjaman tidak ditemukan'];
     }
 
     public function lend(string $who, int $bookId): void
@@ -1692,6 +1740,43 @@ class Library
         return $this->accounts[$id] ?? null;
     }
 
+    public function memberEmail(string $name): string
+    {
+        $localPart = preg_replace('/[^a-z0-9]+/', '.', strtolower(trim($name))) ?? '';
+
+        return trim($localPart, '.').'@gemail.com';
+    }
+
+    public function memberAccountIdByEmail(string $email): ?string
+    {
+        $email = strtolower($email);
+
+        foreach ($this->accounts as $accountId => $account) {
+            if (($account['role'] ?? '') === 'member' && hash_equals($this->memberEmail($account['name'] ?? ''), $email)) {
+                return $accountId;
+            }
+        }
+
+        foreach ($this->users as $user) {
+            if (($user['role_code'] ?? '') !== 'member' || ! isset($user['email']) || ! hash_equals(strtolower($user['email']), $email)) {
+                continue;
+            }
+
+            $memberId = $user['i'] ?? '';
+            if (isset($this->accounts[$memberId]) && ($this->accounts[$memberId]['role'] ?? '') === 'member') {
+                return $memberId;
+            }
+
+            foreach ($this->accounts as $accountId => $account) {
+                if (($account['role'] ?? '') === 'member' && ($account['name'] ?? '') === ($user['n'] ?? '')) {
+                    return $accountId;
+                }
+            }
+        }
+
+        return null;
+    }
+
     public function verify(string $id, string $password, string $role): bool
     {
         $acc = $this->findAccount($id);
@@ -1747,11 +1832,11 @@ class Library
             'on' => true,
             'status_label' => 'Aktif',
             'category' => 'member',
-            'email' => strtolower(str_replace(' ', '.', $name)).'@inovexa.id',
+            'email' => $this->memberEmail($name),
             'phone' => '+62 812-'.rand(1000, 9999).'-'.rand(1000, 9999),
         ];
-        $this->accounts[$id] = ['pw' => $password, 'name' => $name, 'role' => 'member'];
-        $this->accounts[$nik] = ['pw' => $password, 'name' => $name, 'role' => 'member'];
+        $this->accounts[$id] = ['pw' => $password, 'name' => $name, 'role' => 'member', 'email' => $this->memberEmail($name)];
+        $this->accounts[$nik] = ['pw' => $password, 'name' => $name, 'role' => 'member', 'email' => $this->memberEmail($name)];
 
         $this->logAudit('Direktori', 'Mandiri Web', 'Pendaftaran Mandiri Anggota', 'Anggota mendaftar mandiri: '.$name.' ('.$id.')');
         $this->save();
@@ -1798,16 +1883,17 @@ class Library
                 $password = MemberImport::DEFAULT_PASSWORD;
             }
 
-            $this->users[] = ['n' => $displayName, 'i' => $id, 'r' => 'Anggota', 'on' => true];
-            $this->accounts[$id] = ['pw' => $password, 'name' => $displayName, 'role' => 'member'];
-            $this->accounts[$nik] = ['pw' => $password, 'name' => $displayName, 'role' => 'member'];
+            $email = $this->memberEmail($displayName);
+            $this->users[] = ['n' => $displayName, 'i' => $id, 'r' => 'Anggota', 'email' => $email, 'role_code' => 'member', 'on' => true];
+            $this->accounts[$id] = ['pw' => $password, 'name' => $displayName, 'role' => 'member', 'email' => $email];
+            $this->accounts[$nik] = ['pw' => $password, 'name' => $displayName, 'role' => 'member', 'email' => $email];
 
             $knownNames[] = mb_strtolower($displayName);
             $this->memberProfiles[$id] = [
                 'name' => $displayName,
                 'nia' => $id,
                 'nik' => $nik,
-                'email' => (string) ($member['email'] ?? ''),
+                'email' => $email,
                 'phone' => (string) ($member['phone'] ?? ''),
                 'category' => (string) ($member['category'] ?? 'Umum'),
                 'address' => (string) ($member['address'] ?? ''),

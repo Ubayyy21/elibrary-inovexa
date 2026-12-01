@@ -86,7 +86,10 @@
                     </div>
 
                     <div style="display:flex;gap:8px;margin-top:12px">
-                        <button class="btn" style="font-size:11px;padding:6px 14px;background:#153223;display:flex;align-items:center;gap:4px"><x-icon name="refresh"/> Perpanjang (+7 Hari)</button>
+                        <form method="POST" action="{{ route('loan.renew', 2) }}">
+                            @csrf
+                            <button class="btn" type="submit" style="font-size:11px;padding:6px 14px;background:#153223;display:flex;align-items:center;gap:4px"><x-icon name="refresh"/> Perpanjang (+7 Hari)</button>
+                        </form>
                         <button class="btn ghost" style="font-size:11px;padding:6px 14px;display:flex;align-items:center;gap:4px" onclick="toast('QR Balik Drop-Box siap dipindai')"><x-icon name="square"/> QR Balik Drop-Box</button>
                     </div>
                 </div>
@@ -113,7 +116,10 @@
                     </div>
 
                     <div style="display:flex;gap:8px;margin-top:12px">
-                        <button class="btn" style="font-size:11px;padding:6px 14px;background:#153223;display:flex;align-items:center;gap:4px"><x-icon name="refresh"/> Perpanjang (+7 Hari)</button>
+                        <form method="POST" action="{{ route('loan.renew', 1) }}">
+                            @csrf
+                            <button class="btn" type="submit" style="font-size:11px;padding:6px 14px;background:#153223;display:flex;align-items:center;gap:4px"><x-icon name="refresh"/> Perpanjang (+7 Hari)</button>
+                        </form>
                         <button class="btn ghost" style="font-size:11px;padding:6px 14px;display:flex;align-items:center;gap:4px" onclick="toast('Menampilkan detail koleksi')"><x-icon name="book-open"/> Detail Koleksi</button>
                     </div>
                 </div>

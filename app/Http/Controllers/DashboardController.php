@@ -71,10 +71,29 @@ class DashboardController extends Controller
     public function cancel(int $id)
     {
         $lib = Library::load();
-        $lib->cancelReservation($id, session('user')['n'] ?? '');
+        $userName = session('user')['n'] ?? '';
+
+        if (! $lib->cancelReservation($id, $userName)) {
+            return back()->with('toast', 'Reservasi tidak ditemukan atau tidak dapat dibatalkan');
+        }
+
         $lib->save();
 
         return redirect()->route('dashboard', 'resv')->with('toast', 'Reservasi berhasil dibatalkan');
+    }
+
+    public function renewLoan(int $id)
+    {
+        $lib = Library::load();
+        $result = $lib->renewLoan($id, session('user')['n'] ?? '');
+
+        if (! $result['success']) {
+            return back()->with('toast', $result['message']);
+        }
+
+        $lib->save();
+
+        return back()->with('toast', $result['message']);
     }
 
     public function updateProfile(Request $request)

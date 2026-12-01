@@ -36,6 +36,7 @@ Route::middleware(EnsureRole::class.':member,admin,super')->group(function () {
 // Anggota
 Route::middleware(EnsureRole::class.':member')->group(function () {
     Route::delete('/reservasi/{id}', [DashboardController::class, 'cancel'])->whereNumber('id')->name('reserve.cancel');
+    Route::post('/peminjaman/{id}/perpanjang', [DashboardController::class, 'renewLoan'])->whereNumber('id')->name('loan.renew');
     Route::post('/dashboard/profil', [DashboardController::class, 'updateProfile'])->name('profile.update');
 });
 
