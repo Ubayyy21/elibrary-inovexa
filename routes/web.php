@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DigitalCollectionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MembersImportController;
+use App\Http\Controllers\ReportConsoleController;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +49,15 @@ Route::middleware(EnsureRole::class.':admin,super')->group(function () {
     Route::post('/anggota/impor/simpan', [MembersImportController::class, 'store'])->name('members.import.store');
     Route::post('/anggota/impor/batal', [MembersImportController::class, 'cancel'])->name('members.import.cancel');
     Route::get('/anggota/impor/laporan-galat', [MembersImportController::class, 'downloadErrorReport'])->name('members.import.errors');
+
+    Route::post('/koleksi-digital', [DigitalCollectionController::class, 'store'])->name('digital-collections.store');
+    Route::post('/koleksi-digital/impor', [DigitalCollectionController::class, 'import'])->name('digital-collections.import');
+    Route::post('/notifikasi/broadcast', [DigitalCollectionController::class, 'broadcast'])->name('notifications.broadcast');
+
+    Route::post('/laporan/kop', [ReportConsoleController::class, 'saveLetterhead'])->name('reports.letterhead');
+    Route::post('/laporan/jadwal', [ReportConsoleController::class, 'storeSchedule'])->name('reports.schedule.store');
+    Route::delete('/laporan/jadwal/{index}', [ReportConsoleController::class, 'destroySchedule'])->whereNumber('index')->name('reports.schedule.destroy');
+    Route::post('/laporan/kustom', [ReportConsoleController::class, 'storeCustom'])->name('reports.custom.store');
 
     Route::post('/sirkulasi', [DashboardController::class, 'lend'])->name('lend');
     Route::post('/sirkulasi/{id}/kembali', [DashboardController::class, 'giveBack'])->whereNumber('id')->name('return');

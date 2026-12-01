@@ -20,9 +20,9 @@
                 <p style="font-size:11.5px;color:var(--m);margin:4px 0 0">Pusat verifikasi pelunasan denda keterlambatan, ganti rugi buku hilang/rusak, cetak kuitansi resmi, dan integrasi QRIS Kas Daerah secara real-time.</p>
             </div>
             <div style="display:flex;gap:8px">
-                <button style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><x-icon name="printer"/> Cetak Rekap Kas Harian</button>
-                <button style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><x-icon name="download"/> Export Laporan Finansial</button>
-                <button style="background:#153223;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer">+ Terima Pembayaran Kasir</button>
+                <button type="button" onclick="printFinesRecap()" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><x-icon name="printer"/> Cetak Rekap Kas Harian</button>
+                <button type="button" onclick="exportFinesCsv()" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><x-icon name="download"/> Export Laporan Finansial</button>
+                <button type="button" onclick="openFinesPaymentModal()" style="background:#153223;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer">+ Terima Pembayaran Kasir</button>
             </div>
         </div>
 
@@ -58,41 +58,62 @@
         </div>
 
         <!-- Search & Filters -->
-        <div class="circulation-management-toolbar" style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center">
+        <div class="circulation-management-toolbar fines-flow-toolbar" style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center">
             <div style="flex:1;position:relative">
                 <span style="position:absolute;left:12px;top:9px;color:var(--m);font-size:12px"><x-icon name="search"/></span>
-                <input type="text" placeholder="Cari nomor kuitansi (TR-FIN-...), NIA anggota..." style="width:100%;padding:8px 30px 8px 34px;border:1px solid var(--ln);border-radius:6px;font-size:12px">
-                <span style="position:absolute;right:10px;top:8px;background:#f3f4f6;color:var(--m);font-size:10px;padding:2px 5px;border-radius:4px">ESC</span>
+                <input id="fines-search" type="search" placeholder="Cari nomor kuitansi (TR-FIN-...), NIA anggota..." oninput="filterFines()" style="width:100%;padding:8px 30px 8px 34px;border:1px solid var(--ln);border-radius:6px;font-size:12px">
+                <button type="button" aria-label="Bersihkan pencarian" onclick="clearFinesSearch()" style="position:absolute;right:8px;top:6px;background:#f3f4f6;color:var(--m);font-size:10px;padding:3px 6px;border:0;border-radius:4px;cursor:pointer">ESC</button>
             </div>
-            <select style="padding:8px 12px;border:1px solid var(--ln);border-radius:6px;font-size:12px;background:#fff">
-                <option>Semua Metode Pembayaran</option>
+            <select id="fines-method-filter" onchange="filterFines()" style="padding:8px 12px;border:1px solid var(--ln);border-radius:6px;font-size:12px;background:#fff">
+                <option value="all">Semua Metode Pembayaran</option>
+                <option value="tunai">Tunai Kasir</option>
+                <option value="qris">QRIS / Non-Tunai</option>
+                <option value="pending">Belum Dibayar</option>
             </select>
-            <select style="padding:8px 12px;border:1px solid var(--ln);border-radius:6px;font-size:12px;background:#fff">
-                <option>Urutkan Paling Baru</option>
+            <select id="fines-sort" onchange="sortFines()" style="padding:8px 12px;border:1px solid var(--ln);border-radius:6px;font-size:12px;background:#fff">
+                <option value="newest">Urutkan Paling Baru</option>
+                <option value="amount-desc">Nominal Tertinggi</option>
+                <option value="amount-asc">Nominal Terendah</option>
+                <option value="name">Nama Anggota A–Z</option>
             </select>
-            <button style="background:#fff;border:1px solid #a855f7;box-shadow:0 0 0 3px rgba(168,85,247,0.15);padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;color:#1e293b;display:inline-flex;align-items:center;gap:6px"><x-icon name="settings"/> Filter Lanjutan</button>
-            <button style="background:#fff;border:1px solid var(--ln);padding:8px 10px;border-radius:6px;font-size:12px;cursor:pointer"><x-icon name="download"/></button>
+            <button type="button" onclick="toggleFinesAdvancedFilter()" aria-expanded="false" aria-controls="fines-advanced-filter" style="background:#fff;border:1px solid #a855f7;box-shadow:0 0 0 3px rgba(168,85,247,0.15);padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;color:#1e293b;display:inline-flex;align-items:center;gap:6px"><x-icon name="settings"/> Filter Lanjutan</button>
+            <button type="button" aria-label="Unduh data tagihan yang terlihat" onclick="exportFinesCsv(true)" style="background:#fff;border:1px solid var(--ln);padding:8px 10px;border-radius:6px;font-size:12px;cursor:pointer"><x-icon name="download"/></button>
+        </div>
+
+        <div id="fines-advanced-filter" hidden style="background:#f8fafc;border:1px solid var(--ln);border-radius:10px;padding:11px 12px;margin:-5px 0 14px;display:flex;align-items:end;gap:10px">
+            <label style="display:flex;flex-direction:column;gap:5px;font-size:10.5px;font-weight:700;color:var(--m)">Status Tagihan
+                <select id="fines-status-filter" onchange="filterFines()" style="padding:7px 10px;border:1px solid var(--ln);border-radius:6px;background:#fff;font-size:11.5px">
+                    <option value="all">Semua status</option>
+                    <option value="pending">Menunggu pembayaran</option>
+                    <option value="paid">Lunas</option>
+                    <option value="replacement">Ganti buku</option>
+                </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:5px;font-size:10.5px;font-weight:700;color:var(--m)">Nominal minimum
+                <input id="fines-minimum-filter" type="number" min="0" placeholder="Rp 0" oninput="filterFines()" style="width:110px;padding:7px 10px;border:1px solid var(--ln);border-radius:6px;background:#fff;font-size:11.5px">
+            </label>
+            <button type="button" onclick="resetFinesFilters()" style="padding:7px 10px;border:1px solid var(--ln);border-radius:6px;background:#fff;font-size:11px;font-weight:700;cursor:pointer">Reset Filter</button>
         </div>
 
         <!-- Sub Tabs -->
-        <div class="circulation-management-tabs" style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
-            <button style="background:#153223;color:#fff;border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:700;cursor:pointer">Semua Tagihan (26)</button>
-            <button style="background:#f3f4f6;color:var(--m);border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600;cursor:pointer">Menunggu Pembayaran 14</button>
-            <button style="background:#f3f4f6;color:var(--m);border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600;cursor:pointer">Lunas Hari Ini 18</button>
-            <button style="background:#f3f4f6;color:var(--m);border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600;cursor:pointer">Ganti Buku Hilang/Rusak 3</button>
-            <button style="background:#f3f4f6;color:var(--m);border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600;cursor:pointer">Selesai / Terverifikasi</button>
+        <div class="circulation-management-tabs" id="fines-tabs" style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+            <button type="button" class="fines-tab is-active" data-fines-tab="all" onclick="setFinesTab('all', this)">Semua Tagihan (26)</button>
+            <button type="button" class="fines-tab" data-fines-tab="pending" onclick="setFinesTab('pending', this)">Menunggu Pembayaran 14</button>
+            <button type="button" class="fines-tab" data-fines-tab="paid" onclick="setFinesTab('paid', this)">Lunas Hari Ini 18</button>
+            <button type="button" class="fines-tab" data-fines-tab="replacement" onclick="setFinesTab('replacement', this)">Ganti Buku Hilang/Rusak 3</button>
+            <button type="button" class="fines-tab" data-fines-tab="verified" onclick="setFinesTab('verified', this)">Selesai / Terverifikasi</button>
         </div>
 
         <!-- Bulk Bar -->
         <div class="circulation-management-bulkbar" style="background:#153223;color:#fff;padding:8px 14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px">
             <div style="display:flex;align-items:center;gap:10px">
-                <input type="checkbox" checked style="accent-color:#059669;width:15px;height:15px">
-                <span><b>2 Tagihan Dipilih</b></span>
+                <input id="fines-select-all" type="checkbox" style="accent-color:#059669;width:15px;height:15px" onchange="toggleAllFines(this.checked)">
+                <span><b id="fines-selected-label">Pilih tagihan untuk tindakan massal</b></span>
             </div>
             <div style="display:flex;gap:8px">
-                <button style="background:#1f4e2d;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">Kirim Tagihan WhatsApp</button>
-                <button style="background:#1f4e2d;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">Cetak Kuitansi Terpilih</button>
-                <button style="background:none;border:none;color:#cbd5e1;font-size:11px;cursor:pointer">Batal</button>
+                <button type="button" onclick="sendSelectedFinesReminder()" style="background:#1f4e2d;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">Kirim Tagihan WhatsApp</button>
+                <button type="button" onclick="printSelectedFinesReceipts()" style="background:#1f4e2d;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px">Cetak Kuitansi Terpilih</button>
+                <button type="button" onclick="clearFinesSelection()" style="background:none;border:none;color:#cbd5e1;font-size:11px;cursor:pointer">Batal</button>
             </div>
         </div>
 
@@ -101,7 +122,7 @@
             <table style="width:100%;border-collapse:collapse;text-align:left;font-size:12px">
                 <thead>
                     <tr style="background:#f9fafb;border-bottom:1px solid var(--ln);color:var(--m);font-size:10.5px;font-weight:700">
-                        <th style="padding:12px;width:30px"><input type="checkbox"></th>
+                        <th style="padding:12px;width:30px"><input type="checkbox" aria-label="Pilih semua tagihan yang tampil" onchange="toggleAllFines(this.checked)"></th>
                         <th style="padding:12px">ANGGOTA &amp; IDENTITAS</th>
                         <th style="padding:12px">KASUS &amp; BUKU</th>
                         <th style="padding:12px">RINCIAN TARIF &amp; DENDA</th>
@@ -111,8 +132,8 @@
                 </thead>
                 <tbody>
                     <!-- Row 1 -->
-                    <tr style="border-bottom:1px solid var(--ln)">
-                        <td style="padding:12px"><input type="checkbox"></td>
+                    <tr class="fines-row" data-name="Ahmad Fauzi" data-nia="INX-2026-04118" data-book="Metodologi" data-amount="4000" data-status="pending" data-method="pending" data-receipt="KR-2026-1025-844" style="border-bottom:1px solid var(--ln)">
+                        <td style="padding:12px"><input class="fines-row-check" type="checkbox" onchange="updateFinesSelection()"></td>
                         <td style="padding:12px">
                             <div style="display:flex;align-items:center;gap:10px">
                                 <div style="width:28px;height:28px;border-radius:50%;background:#b45309;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700">AF</div>
@@ -136,15 +157,15 @@
                             <small style="color:var(--m)">Konfirmasi Kasir Loket-02</small>
                         </td>
                         <td style="padding:12px;text-align:right">
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="eye"/></button>
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="clipboard-list"/></button>
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px"><x-icon name="banknote"/></button>
+                            <button type="button" aria-label="Lihat tagihan Ahmad Fauzi" onclick="viewFine(this)" style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="eye"/></button>
+                            <button type="button" aria-label="Salin nomor kuitansi Ahmad Fauzi" onclick="copyFineReceipt(this)" style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="clipboard-list"/></button>
+                            <button type="button" aria-label="Terima pembayaran Ahmad Fauzi" onclick="openFinesPaymentModal(this)" style="background:none;border:none;cursor:pointer;font-size:14px"><x-icon name="banknote"/></button>
                         </td>
                     </tr>
 
                     <!-- Row 2 -->
-                    <tr style="border-bottom:1px solid var(--ln)">
-                        <td style="padding:12px"><input type="checkbox"></td>
+                    <tr class="fines-row" data-name="Kevin Wijaya" data-nia="MBR-2026-84321" data-book="Sapiens" data-amount="125000" data-status="replacement" data-method="pending" data-receipt="TR-FIN-2026-84321" style="border-bottom:1px solid var(--ln)">
+                        <td style="padding:12px"><input class="fines-row-check" type="checkbox" onchange="updateFinesSelection()"></td>
                         <td style="padding:12px">
                             <div style="display:flex;align-items:center;gap:10px">
                                 <div style="width:28px;height:28px;border-radius:50%;background:#b45309;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700">KW</div>
@@ -167,15 +188,15 @@
                             <small style="color:var(--m)">Konfirmasi Kasir PUSAT</small>
                         </td>
                         <td style="padding:12px;text-align:right">
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="eye"/></button>
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="clipboard-list"/></button>
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px"><x-icon name="check"/></button>
+                            <button type="button" aria-label="Lihat tagihan Kevin Wijaya" onclick="viewFine(this)" style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="eye"/></button>
+                            <button type="button" aria-label="Salin nomor kuitansi Kevin Wijaya" onclick="copyFineReceipt(this)" style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="clipboard-list"/></button>
+                            <button type="button" aria-label="Verifikasi ganti buku Kevin Wijaya" onclick="verifyFineReplacement(this)" style="background:none;border:none;cursor:pointer;font-size:14px"><x-icon name="check"/></button>
                         </td>
                     </tr>
 
                     <!-- Row 3 -->
-                    <tr style="border-bottom:1px solid var(--ln)">
-                        <td style="padding:12px"><input type="checkbox"></td>
+                    <tr class="fines-row" data-name="Siti Rahmawati" data-nia="INX-2026-02911" data-book="Algoritma" data-amount="2000" data-status="paid" data-method="qris" data-receipt="KR-2026-1025-842" style="border-bottom:1px solid var(--ln)">
+                        <td style="padding:12px"><input class="fines-row-check" type="checkbox" onchange="updateFinesSelection()"></td>
                         <td style="padding:12px">
                             <div style="display:flex;align-items:center;gap:10px">
                                 <div style="width:28px;height:28px;border-radius:50%;background:#166534;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700">SR</div>
@@ -198,15 +219,15 @@
                             <small style="color:var(--m)">Kuitansi: KR-2026-1025-842</small>
                         </td>
                         <td style="padding:12px;text-align:right">
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="eye"/></button>
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="clipboard-list"/></button>
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px"><x-icon name="printer"/></button>
+                            <button type="button" aria-label="Lihat kuitansi Siti Rahmawati" onclick="viewFine(this)" style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="eye"/></button>
+                            <button type="button" aria-label="Salin nomor kuitansi Siti Rahmawati" onclick="copyFineReceipt(this)" style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="clipboard-list"/></button>
+                            <button type="button" aria-label="Cetak kuitansi Siti Rahmawati" onclick="printFineReceipt(this)" style="background:none;border:none;cursor:pointer;font-size:14px"><x-icon name="printer"/></button>
                         </td>
                     </tr>
 
                     <!-- Row 4 -->
-                    <tr style="border-bottom:1px solid var(--ln)">
-                        <td style="padding:12px"><input type="checkbox"></td>
+                    <tr class="fines-row" data-name="Dimas Arya" data-nia="INX-2026-07734" data-book="Bumi Manusia" data-amount="1000" data-status="verified" data-method="tunai" data-receipt="KR-2026-1025-841" style="border-bottom:1px solid var(--ln)">
+                        <td style="padding:12px"><input class="fines-row-check" type="checkbox" onchange="updateFinesSelection()"></td>
                         <td style="padding:12px">
                             <div style="display:flex;align-items:center;gap:10px">
                                 <div style="width:28px;height:28px;border-radius:50%;background:#1e3a8a;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700">DA</div>
@@ -229,9 +250,9 @@
                             <small style="color:var(--m)">Kuitansi: KR-2026-1025-841</small>
                         </td>
                         <td style="padding:12px;text-align:right">
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="eye"/></button>
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="clipboard-list"/></button>
-                            <button style="background:none;border:none;cursor:pointer;font-size:14px"><x-icon name="printer"/></button>
+                            <button type="button" aria-label="Lihat kuitansi Dimas Arya" onclick="viewFine(this)" style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="eye"/></button>
+                            <button type="button" aria-label="Salin nomor kuitansi Dimas Arya" onclick="copyFineReceipt(this)" style="background:none;border:none;cursor:pointer;font-size:14px;margin-right:4px"><x-icon name="clipboard-list"/></button>
+                            <button type="button" aria-label="Cetak kuitansi Dimas Arya" onclick="printFineReceipt(this)" style="background:none;border:none;cursor:pointer;font-size:14px"><x-icon name="printer"/></button>
                         </td>
                     </tr>
                 </tbody>
@@ -296,10 +317,10 @@
         <div style="background:#fff;border:1px solid var(--ln);border-radius:12px;padding:16px">
             <h4 style="font-size:13.5px;font-weight:800;color:var(--t);margin:0 0 10px">Tindakan Kasir Loket</h4>
             <div style="display:flex;flex-direction:column;gap:8px">
-                <button style="background:#153223;color:#fff;border:none;padding:10px;border-radius:8px;font-size:11.5px;font-weight:700;text-align:left;cursor:pointer"><x-icon name="banknote"/> Terima Pembayaran Tunai (Lunas)</button>
-                <button style="background:#f9fafb;border:1px solid var(--ln);color:var(--t);padding:10px;border-radius:8px;font-size:11.5px;font-weight:600;text-align:left;cursor:pointer"><x-icon name="smartphone"/> Cek Status / Verifikasi QRIS</button>
-                <button style="background:#f9fafb;border:1px solid var(--ln);color:var(--t);padding:10px;border-radius:8px;font-size:11.5px;font-weight:600;text-align:left;cursor:pointer"><x-icon name="printer"/> Cetak Kuitansi &amp; Buka Kunci</button>
-                <button style="background:#f9fafb;border:1px solid var(--ln);color:var(--t);padding:10px;border-radius:8px;font-size:11.5px;font-weight:600;text-align:left;cursor:pointer"><x-icon name="message-circle"/> Kirim Tanda Terima via WhatsApp</button>
+                <button type="button" onclick="openFinesPaymentModal()" style="background:#153223;color:#fff;border:none;padding:10px;border-radius:8px;font-size:11.5px;font-weight:700;text-align:left;cursor:pointer"><x-icon name="banknote"/> Terima Pembayaran Tunai (Lunas)</button>
+                <button type="button" onclick="verifyQrisPayment()" style="background:#f9fafb;border:1px solid var(--ln);color:var(--t);padding:10px;border-radius:8px;font-size:11.5px;font-weight:600;text-align:left;cursor:pointer"><x-icon name="smartphone"/> Cek Status / Verifikasi QRIS</button>
+                <button type="button" onclick="printActiveFineReceipt()" style="background:#f9fafb;border:1px solid var(--ln);color:var(--t);padding:10px;border-radius:8px;font-size:11.5px;font-weight:600;text-align:left;cursor:pointer"><x-icon name="printer"/> Cetak Kuitansi &amp; Buka Kunci</button>
+                <button type="button" onclick="sendActiveFineReceipt()" style="background:#f9fafb;border:1px solid var(--ln);color:var(--t);padding:10px;border-radius:8px;font-size:11.5px;font-weight:600;text-align:left;cursor:pointer"><x-icon name="message-circle"/> Kirim Tanda Terima via WhatsApp</button>
             </div>
         </div>
 
@@ -326,3 +347,292 @@
         </div>
     </div>
 </div>
+
+<div class="super-modal-overlay" id="fines-payment-modal" role="dialog" aria-modal="true" aria-labelledby="fines-payment-title" onclick="if(event.target === this) closeModal('fines-payment-modal')">
+    <div class="super-modal-content">
+        <div class="super-modal-header">
+            <div>
+                <h3 class="super-modal-title" id="fines-payment-title">Terima Pembayaran Tagihan</h3>
+                <p class="super-modal-sub" id="fines-payment-subtitle">Konfirmasi pembayaran di loket kasir.</p>
+            </div>
+            <button type="button" class="super-modal-close" aria-label="Tutup" onclick="closeModal('fines-payment-modal')">&times;</button>
+        </div>
+        <form onsubmit="submitFinePayment(event)">
+            <div class="modal-form-grid">
+                <div class="modal-field modal-form-full">
+                    <label>Anggota &amp; Nomor Kuitansi</label>
+                    <input id="fines-payment-member" class="modal-input" type="text" readonly>
+                </div>
+                <div class="modal-field">
+                    <label>Nominal Pembayaran</label>
+                    <input id="fines-payment-amount" class="modal-input" type="text" readonly>
+                </div>
+                <div class="modal-field">
+                    <label>Metode Pembayaran</label>
+                    <select id="fines-payment-method" class="modal-select">
+                        <option value="Tunai Kasir">Tunai Kasir</option>
+                        <option value="QRIS">QRIS</option>
+                        <option value="Transfer Bank">Transfer Bank</option>
+                    </select>
+                </div>
+                <div class="modal-field modal-form-full">
+                    <label>Catatan Kasir (opsional)</label>
+                    <input id="fines-payment-note" class="modal-input" type="text" maxlength="150" placeholder="Contoh: pembayaran diterima di Loket 02">
+                </div>
+            </div>
+            <div class="super-modal-footer">
+                <button type="button" class="btn-member-outline" onclick="closeModal('fines-payment-modal')">Batal</button>
+                <button type="submit" class="btn-member-primary"><x-icon name="check"/> Tandai Lunas &amp; Cetak</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let activeFinesTab = 'all';
+    let activeFine = { name: 'Ahmad Fauzi', nia: 'INX-2026-04118', book: 'Metodologi', amount: 4000, receipt: 'KR-2026-1025-844', status: 'pending', method: 'pending' };
+
+    function rupiah(value) {
+        return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+    }
+
+    function getFineRow(button) {
+        return button && button.closest ? button.closest('.fines-row') : null;
+    }
+
+    function fineFromRow(row) {
+        if (!row) return activeFine;
+        return {
+            name: row.dataset.name,
+            nia: row.dataset.nia,
+            book: row.dataset.book,
+            amount: Number(row.dataset.amount),
+            receipt: row.dataset.receipt,
+            status: row.dataset.status,
+            method: row.dataset.method,
+        };
+    }
+
+    function setActiveFine(fine) {
+        activeFine = fine;
+        document.querySelector('.fines-payment-number').textContent = fine.receipt;
+        document.querySelector('.fines-payment-person b').textContent = fine.name;
+        document.querySelector('.fines-payment-person small').textContent = 'NIA: ' + fine.nia + ' • Loket Utama 1';
+        document.querySelector('.fines-payment-person i').textContent = fine.name.split(' ').map(word => word[0]).slice(0, 2).join('').toUpperCase();
+        document.querySelector('.fines-payment-card [style*="font-size:13px;color:#fff"]').textContent = rupiah(fine.amount);
+    }
+
+    function viewFine(button) {
+        const fine = fineFromRow(getFineRow(button));
+        setActiveFine(fine);
+        toast('Detail tagihan ' + fine.name + ' ditampilkan pada panel kasir.');
+        document.querySelector('.fines-management-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function openFinesPaymentModal(button) {
+        const fine = fineFromRow(getFineRow(button));
+        setActiveFine(fine);
+        document.getElementById('fines-payment-member').value = fine.name + ' • ' + fine.receipt;
+        document.getElementById('fines-payment-amount').value = rupiah(fine.amount);
+        document.getElementById('fines-payment-note').value = '';
+        openModal('fines-payment-modal');
+    }
+
+    function submitFinePayment(event) {
+        event.preventDefault();
+        const method = document.getElementById('fines-payment-method').value;
+        const row = [...document.querySelectorAll('.fines-row')].find(item => item.dataset.receipt === activeFine.receipt);
+        if (row) {
+            row.dataset.status = 'paid';
+            row.dataset.method = method === 'QRIS' ? 'qris' : 'tunai';
+            const status = row.querySelector('td:nth-child(5) span');
+            const note = row.querySelector('td:nth-child(5) small');
+            status.textContent = 'Lunas (' + method + ')';
+            status.style.background = '#d1fae5';
+            status.style.color = '#065f46';
+            note.textContent = 'Pembayaran kasir dikonfirmasi';
+        }
+        activeFine.status = 'paid';
+        activeFine.method = method === 'QRIS' ? 'qris' : 'tunai';
+        closeModal('fines-payment-modal');
+        filterFines();
+        toast('Pembayaran ' + activeFine.name + ' berhasil dilunasi via ' + method + '.');
+        printActiveFineReceipt();
+    }
+
+    function toggleFinesAdvancedFilter() {
+        const panel = document.getElementById('fines-advanced-filter');
+        const button = document.querySelector('[aria-controls="fines-advanced-filter"]');
+        panel.hidden = !panel.hidden;
+        button.setAttribute('aria-expanded', String(!panel.hidden));
+    }
+
+    function resetFinesFilters() {
+        document.getElementById('fines-search').value = '';
+        document.getElementById('fines-method-filter').value = 'all';
+        document.getElementById('fines-status-filter').value = 'all';
+        document.getElementById('fines-minimum-filter').value = '';
+        document.getElementById('fines-sort').value = 'newest';
+        activeFinesTab = 'all';
+        const allButton = document.querySelector('.fines-tab[data-fines-tab="all"]');
+        if (allButton) setFinesTab('all', allButton);
+        filterFines();
+    }
+
+    function clearFinesSearch() {
+        document.getElementById('fines-search').value = '';
+        filterFines();
+    }
+
+    function setFinesTab(tab, button) {
+        activeFinesTab = tab;
+        document.querySelectorAll('.fines-tab').forEach(item => {
+            const active = item === button;
+            item.classList.toggle('is-active', active);
+            item.style.background = active ? '#153223' : '#f3f4f6';
+            item.style.color = active ? '#fff' : '#64748b';
+            item.style.fontWeight = active ? '700' : '600';
+        });
+        filterFines();
+    }
+
+    function filterFines() {
+        const query = document.getElementById('fines-search').value.trim().toLowerCase();
+        const method = document.getElementById('fines-method-filter').value;
+        const advancedStatus = document.getElementById('fines-status-filter').value;
+        const minimum = Number(document.getElementById('fines-minimum-filter').value || 0);
+        document.querySelectorAll('.fines-row').forEach(row => {
+            const text = (row.dataset.name + ' ' + row.dataset.nia + ' ' + row.dataset.book + ' ' + row.dataset.receipt).toLowerCase();
+            const status = row.dataset.status;
+            const statusMatch = activeFinesTab === 'all' || (activeFinesTab === 'verified' ? ['paid', 'verified'].includes(status) : status === activeFinesTab);
+            const advancedMatch = advancedStatus === 'all' || status === advancedStatus;
+            const methodMatch = method === 'all' || row.dataset.method === method;
+            row.hidden = !(text.includes(query) && statusMatch && advancedMatch && methodMatch && Number(row.dataset.amount) >= minimum);
+        });
+        updateFinesSelection();
+    }
+
+    function sortFines() {
+        const sort = document.getElementById('fines-sort').value;
+        const body = document.querySelector('.fines-management-table tbody');
+        const rows = [...body.querySelectorAll('.fines-row')];
+        rows.sort((a, b) => {
+            if (sort === 'amount-desc') return Number(b.dataset.amount) - Number(a.dataset.amount);
+            if (sort === 'amount-asc') return Number(a.dataset.amount) - Number(b.dataset.amount);
+            if (sort === 'name') return a.dataset.name.localeCompare(b.dataset.name, 'id');
+            return 0;
+        });
+        rows.forEach(row => body.appendChild(row));
+    }
+
+    function visibleFineChecks() {
+        return [...document.querySelectorAll('.fines-row:not([hidden]) .fines-row-check')];
+    }
+
+    function toggleAllFines(checked) {
+        visibleFineChecks().forEach(check => { check.checked = checked; });
+        updateFinesSelection();
+    }
+
+    function updateFinesSelection() {
+        const all = [...document.querySelectorAll('.fines-row-check')];
+        const selected = all.filter(check => check.checked);
+        document.getElementById('fines-selected-label').textContent = selected.length ? selected.length + ' Tagihan Dipilih' : 'Pilih tagihan untuk tindakan massal';
+        const selectAll = document.getElementById('fines-select-all');
+        const visible = visibleFineChecks();
+        selectAll.checked = visible.length > 0 && visible.every(check => check.checked);
+        const tableSelectAll = document.querySelector('.fines-management-table thead input[type="checkbox"]');
+        if (tableSelectAll) tableSelectAll.checked = selectAll.checked;
+    }
+
+    function clearFinesSelection() {
+        document.querySelectorAll('.fines-row-check').forEach(check => { check.checked = false; });
+        updateFinesSelection();
+        toast('Pilihan tagihan dibatalkan.');
+    }
+
+    function selectedFineRows() {
+        return [...document.querySelectorAll('.fines-row')].filter(row => row.querySelector('.fines-row-check').checked);
+    }
+
+    function sendSelectedFinesReminder() {
+        const rows = selectedFineRows();
+        toast(rows.length ? 'Pengingat WhatsApp disiapkan untuk ' + rows.length + ' tagihan.' : 'Pilih minimal satu tagihan terlebih dahulu.');
+    }
+
+    function printSelectedFinesReceipts() {
+        const rows = selectedFineRows();
+        if (!rows.length) { toast('Pilih minimal satu tagihan terlebih dahulu.'); return; }
+        const receipts = rows.map(row => fineFromRow(row).receipt).join(', ');
+        const receiptWindow = window.open('', '_blank', 'width=720,height=620');
+        if (!receiptWindow) { toast('Izinkan pop-up browser untuk mencetak kuitansi.'); return; }
+        receiptWindow.document.write('<title>Kuitansi Terpilih</title><h1>Inovexa Library — Kuitansi Tagihan</h1><p>' + receipts + '</p><p>Total kuitansi: ' + rows.length + '</p>');
+        receiptWindow.document.close();
+        receiptWindow.print();
+    }
+
+    function buildCsv(rows) {
+        const escape = value => '"' + String(value).replaceAll('"', '""') + '"';
+        return '﻿' + [['Kuitansi', 'Anggota', 'NIA', 'Buku', 'Nominal', 'Status', 'Metode']].concat(rows.map(row => {
+            const fine = fineFromRow(row);
+            return [fine.receipt, fine.name, fine.nia, fine.book, fine.amount, fine.status, fine.method];
+        })).map(row => row.map(escape).join(',')).join('\n');
+    }
+
+    function exportFinesCsv(visibleOnly = false) {
+        const rows = [...document.querySelectorAll('.fines-row')].filter(row => !visibleOnly || !row.hidden);
+        const blob = new Blob([buildCsv(rows)], { type: 'text/csv;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'laporan-finansial-inovexa-' + new Date().toISOString().slice(0, 10) + '.csv';
+        link.click();
+        URL.revokeObjectURL(link.href);
+        toast('Laporan finansial CSV berhasil diunduh.');
+    }
+
+    function printFinesRecap() {
+        const printWindow = window.open('', '_blank', 'width=760,height=650');
+        if (!printWindow) { toast('Izinkan pop-up browser untuk mencetak rekap.'); return; }
+        printWindow.document.write('<title>Rekap Kas Harian</title><h1>Inovexa Library — Rekap Kas Harian</h1><p>Shift Pagi</p><ul><li>Uang tunai: Rp 361.000</li><li>Settlement QRIS: Rp 1.189.000</li><li><b>Total kas: Rp 1.450.000</b></li></ul>');
+        printWindow.document.close();
+        printWindow.print();
+    }
+
+    function copyFineReceipt(button) {
+        const receipt = fineFromRow(getFineRow(button)).receipt;
+        navigator.clipboard?.writeText(receipt);
+        toast('Nomor kuitansi ' + receipt + ' disalin.');
+    }
+
+    function printFineReceipt(button) {
+        setActiveFine(fineFromRow(getFineRow(button)));
+        printActiveFineReceipt();
+    }
+
+    function printActiveFineReceipt() {
+        const printWindow = window.open('', '_blank', 'width=620,height=620');
+        if (!printWindow) { toast('Izinkan pop-up browser untuk mencetak kuitansi.'); return; }
+        printWindow.document.write('<title>Kuitansi ' + activeFine.receipt + '</title><h1>Inovexa Library</h1><h2>Kuitansi Pembayaran</h2><p><b>' + activeFine.receipt + '</b></p><p>Anggota: ' + activeFine.name + '<br>NIA: ' + activeFine.nia + '<br>Tagihan: ' + activeFine.book + '<br>Total: ' + rupiah(activeFine.amount) + '</p>');
+        printWindow.document.close();
+        printWindow.print();
+    }
+
+    function verifyQrisPayment() {
+        toast('Status QRIS ' + activeFine.receipt + ' telah diverifikasi: menunggu settlement bank.');
+    }
+
+    function verifyFineReplacement(button) {
+        const fine = fineFromRow(getFineRow(button));
+        const row = getFineRow(button);
+        row.dataset.status = 'verified';
+        row.querySelector('td:nth-child(5) span').textContent = 'Penggantian Terverifikasi';
+        row.querySelector('td:nth-child(5) span').style.background = '#d1fae5';
+        row.querySelector('td:nth-child(5) span').style.color = '#065f46';
+        filterFines();
+        toast('Penggantian buku ' + fine.name + ' berhasil diverifikasi.');
+    }
+
+    function sendActiveFineReceipt() {
+        toast('Tanda terima ' + activeFine.receipt + ' disiapkan untuk WhatsApp ' + activeFine.name + '.');
+    }
+</script>
