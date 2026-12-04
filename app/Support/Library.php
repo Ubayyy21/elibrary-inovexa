@@ -1757,9 +1757,7 @@ class Library
 
     public function memberEmail(string $name): string
     {
-        $localPart = preg_replace('/[^a-z0-9]+/', '.', strtolower(trim($name))) ?? '';
-
-        return trim($localPart, '.').'@gemail.com';
+        return strtolower(str_replace(' ', '', trim($name))).'@gmail.com';
     }
 
     public function memberAccountIdByEmail(string $email): ?string

@@ -878,10 +878,10 @@
                         <small style="color:var(--m);font-size:11px">Yuval Noah Harari &bull; Rak 300.1 / HAR / s</small>
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px">
                             <span>Dipinjam: 12 Okt 2026</span>
-                            <span style="background:#fef3e7;color:#b45309;padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 28 Okt 2026 (3 Hari Lagi)</span>
+                            <span class="ov-due" data-due="2026-10-28" data-sisa="3" style="background:#fef3e7;color:#b45309;padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 28 Okt 2026 (3 Hari Lagi)</span>
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('loan.renew', 1) }}">
+<form method="POST" action="{{ route('loan.renew', 1) }}">
                         @csrf
                         <button class="btn" type="submit" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap">Perpanjang (1x)</button>
                     </form>
@@ -897,10 +897,10 @@
                         <small style="color:var(--m);font-size:11px">Andrea Hirata &bull; Rak 813 / HIR / l</small>
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px">
                             <span>Dipinjam: 18 Okt 2026</span>
-                            <span style="background:#dcebe2;color:var(--ok);padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 01 Nov 2026</span>
+                            <span class="ov-due" data-due="2026-11-01" style="background:#dcebe2;color:var(--ok);padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 01 Nov 2026</span>
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('loan.renew', 2) }}">
+<form method="POST" action="{{ route('loan.renew', 2) }}">
                         @csrf
                         <button class="btn" type="submit" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap">Perpanjang (1x)</button>
                     </form>
@@ -1032,3 +1032,40 @@
         </div>
     </div>
 @endif
+
+<script>
+    function extendOvLoan(button) {
+        var row = button.parentElement;
+        var dueEl = row ? row.querySelector('.ov-due') : null;
+
+        if (!dueEl || dueEl.dataset.extended === '1') {
+            return;
+        }
+
+        var bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        var due = new Date(dueEl.dataset.due + 'T00:00:00');
+        due.setDate(due.getDate() + 7);
+
+        var label = due.getDate() + ' ' + bulan[due.getMonth()] + ' ' + due.getFullYear();
+        var text = 'Jatuh Tempo: ' + label;
+
+        if (dueEl.dataset.sisa) {
+            var sisa = parseInt(dueEl.dataset.sisa, 10) + 7;
+            text += ' (' + sisa + ' Hari Lagi)';
+        }
+
+        dueEl.textContent = text;
+        dueEl.dataset.extended = '1';
+        dueEl.style.background = '#dcebe2';
+        dueEl.style.color = 'var(--ok)';
+
+        button.textContent = 'Diperpanjang';
+        button.disabled = true;
+        button.style.opacity = '0.6';
+        button.style.cursor = 'default';
+
+        if (typeof toast === 'function') {
+            toast('Masa pinjam diperpanjang 7 hari. Jatuh tempo baru: ' + label + '.');
+        }
+    }
+</script>

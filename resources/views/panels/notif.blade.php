@@ -6,10 +6,10 @@
             <p style="color:var(--m);margin:4px 0 0;font-size:13px">Pantau status pengembalian, pengambilan di loker pintar, dan aktivitas sirkulasi Anda.</p>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-            <button type="button" class="btn ghost" style="font-size:12px;padding:8px 14px;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--ln);border-radius:8px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,0.02);">
+            <button type="button" class="btn ghost" onclick="markAllRead(this)" style="font-size:12px;padding:8px 14px;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--ln);border-radius:8px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,0.02);">
                 <span>(ok)</span> Tandai Sudah Dibaca
             </button>
-            <button type="button" class="btn ghost" style="font-size:12px;padding:8px 14px;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--ln);border-radius:8px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,0.02);">
+<button type="button" class="btn ghost" onclick="document.querySelector('.notif-tab[data-filter=\'tindakan\']').click();toast('Menampilkan notifikasi yang perlu tindakan.')" style="font-size:12px;padding:8px 14px;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--ln);border-radius:8px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,0.02);">
                 <span>(opt)</span> Filter Notifikasi <span><x-icon name="chevron-down"/></span>
             </button>
         </div>
@@ -27,7 +27,7 @@
                 <span style="font-size:10px;font-weight:800;color:#b45309;letter-spacing:0.06em;">PERLU TINDAKAN SEGERA</span>
             </div>
             <div style="text-align:right;">
-                <span style="font-size:11px;font-weight:700;color:#b45309;">Sisa 3 Hari</span>
+                <span id="dueSisa" data-sisa="3" style="font-size:11px;font-weight:700;color:#b45309;">Sisa 3 Hari</span>
             </div>
         </div>
         <div style="margin-bottom:16px;">
@@ -35,9 +35,9 @@
             <p style="font-size:12px;color:var(--m);margin:0;">Laskar Pelangi • BUK-8994 - LP</p>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid #f3f4f6;font-size:12px;">
-            <span style="color:var(--m);font-size:11px;">Batas: 19 Okt 2026</span>
-            <button type="button" class="btn" style="padding:6px 12px;font-size:11px;background:#153223;border-radius:6px;display:flex;align-items:center;gap:4px;font-weight:600;">
-                <span>(time)</span> Perpanjang (+7 Hari)
+<span id="dueBatas" data-due="2026-10-19" style="color:var(--m);font-size:11px;">Batas: 19 Okt 2026</span>
+            <button type="button" class="btn" onclick="extendLoan(this)" style="padding:6px 12px;font-size:11px;background:#153223;border-radius:6px;display:flex;align-items:center;gap:6px;font-weight:600;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Perpanjang (+7 Hari)
             </button>
         </div>
     </div>
@@ -61,8 +61,8 @@
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid #f3f4f6;font-size:12px;">
             <span style="font-size:11px;color:var(--m);">Atomic Habits</span>
-            <button type="button" class="btn ghost" style="padding:6px 12px;font-size:11px;background:#fff;border:1px solid var(--ln);border-radius:6px;display:flex;align-items:center;gap:4px;font-weight:600;color:var(--t);">
-                <span>(qr)</span> Lihat QR Loker
+<button type="button" class="btn ghost" onclick="showLockerQR()" style="padding:6px 12px;font-size:11px;background:#fff;border:1px solid var(--ln);border-radius:6px;display:flex;align-items:center;gap:6px;font-weight:600;color:var(--t);">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Lihat QR Loker
             </button>
         </div>
     </div>
@@ -96,18 +96,18 @@
     {{-- KOLOM KIRI: DAFTAR NOTIFIKASI --}}
     <div>
         {{-- Filter Tabs --}}
-        <div style="display:flex;gap:6px;margin-bottom:16px;align-items:center;">
-            <button type="button" class="btn" style="padding:6px 14px;font-size:12px;background:#153223;border-radius:99px;font-weight:600;">Semua <span style="background:rgba(255,255,255,0.25);padding:1px 6px;border-radius:99px;font-size:10px;margin-left:4px;">4 Baru</span></button>
-            <button type="button" class="btn ghost" style="padding:6px 14px;font-size:12px;background:#fff;border:1px solid var(--ln);border-radius:99px;color:var(--t);font-weight:500;">Perlu Tindakan <span style="background:#fee2e2;color:#b91c1c;padding:1px 6px;border-radius:99px;font-size:10px;margin-left:4px;font-weight:700;">2</span></button>
-            <button type="button" class="btn ghost" style="padding:6px 14px;font-size:12px;background:#fff;border:1px solid var(--ln);border-radius:99px;color:var(--t);font-weight:500;">Peminjaman &amp; Loker</button>
-            <button type="button" class="btn ghost" style="padding:6px 14px;font-size:12px;background:#fff;border:1px solid var(--ln);border-radius:99px;color:var(--t);font-weight:500;">Riwayat &amp; Info</button>
+        <div style="display:flex;gap:6px;margin-bottom:16px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn notif-tab" data-filter="semua" onclick="filterNotif('semua', this)" style="padding:6px 14px;font-size:12px;border-radius:99px;font-weight:600;background:#153223;color:#fff;border:1px solid #153223;">Semua <span style="background:rgba(255,255,255,0.25);padding:1px 6px;border-radius:99px;font-size:10px;margin-left:4px;">4 Baru</span></button>
+            <button type="button" class="btn notif-tab" data-filter="tindakan" onclick="filterNotif('tindakan', this)" style="padding:6px 14px;font-size:12px;border-radius:99px;font-weight:500;background:#fff;color:var(--t);border:1px solid var(--ln);">Perlu Tindakan <span style="background:#fee2e2;color:#b91c1c;padding:1px 6px;border-radius:99px;font-size:10px;margin-left:4px;font-weight:700;">2</span></button>
+            <button type="button" class="btn notif-tab" data-filter="peminjaman" onclick="filterNotif('peminjaman', this)" style="padding:6px 14px;font-size:12px;border-radius:99px;font-weight:500;background:#fff;color:var(--t);border:1px solid var(--ln);">Peminjaman &amp; Loker</button>
+            <button type="button" class="btn notif-tab" data-filter="riwayat" onclick="filterNotif('riwayat', this)" style="padding:6px 14px;font-size:12px;border-radius:99px;font-weight:500;background:#fff;color:var(--t);border:1px solid var(--ln);">Riwayat &amp; Info</button>
         </div>
 
         {{-- Daftar Item Notifikasi --}}
         <div style="display:grid;gap:16px;">
             
             {{-- Item 1: Peringatan Jatuh Tempo --}}
-            <div class="card" style="background:#fff;padding:20px;border-radius:12px;border:1px solid var(--ln);box-shadow:0 1px 3px rgba(0,0,0,0.02);display:flex;gap:16px;align-items:flex-start;">
+<div class="card notif-item" data-category="tindakan" style="background:#fff;padding:20px;border-radius:12px;border:1px solid var(--ln);box-shadow:0 1px 3px rgba(0,0,0,0.02);display:flex;gap:16px;align-items:flex-start;">
                 <div style="width:44px;height:44px;border-radius:10px;background:#fef3c7;border:1px solid #fde047;display:grid;place-items:center;font-size:18px;flex-shrink:0;">
                     <x-icon name="calendar"/>
                 </div>
@@ -120,16 +120,16 @@
                         <span style="font-size:11px;color:var(--m);">Kemarin, 16:40 WIB</span>
                     </div>
                     <h4 style="font-size:16px;font-weight:700;margin:0 0 6px;color:var(--t);">Segera Kembalikan atau Perpanjang: Laskar Pelangi</h4>
-                    <p style="font-size:13px;color:var(--m);margin:0 0 16px;line-height:1.5;">Buku fisik karya Andrea Hirata memiliki batas akhir pengembalian pada <b style="color:var(--t)">19 Oktober 2026 (Sisa 3 Hari)</b>. Denda Rp 1.000/hari berlaku jika melebihi batas waktu.</p>
+                    <p style="font-size:13px;color:var(--m);margin:0 0 16px;line-height:1.5;">Buku fisik karya Andrea Hirata memiliki batas akhir pengembalian pada <b id="dueDetail" style="color:var(--t)">19 Oktober 2026 (Sisa 3 Hari)</b>. Denda Rp 1.000/hari berlaku jika melebihi batas waktu.</p>
                     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                        <button type="button" class="btn" style="padding:7px 16px;font-size:12px;background:#153223;border-radius:8px;font-weight:600;">Perpanjang 7 Hari</button>
-                        <button type="button" class="btn ghost" style="padding:7px 16px;font-size:12px;background:#fff;border:1px solid var(--ln);border-radius:8px;color:var(--t);font-weight:600;">Petunjuk Drop Box</button>
+                        <button type="button" class="btn" onclick="extendLoan(this)" style="padding:7px 16px;font-size:12px;background:#153223;border-radius:8px;font-weight:600;">Perpanjang 7 Hari</button>
+                        <button type="button" class="btn ghost" onclick="toast('Petunjuk: masukkan buku ke Drop Box di Gate II, lalu tunjukkan bukti di meja sirkulasi.')" style="padding:7px 16px;font-size:12px;background:#fff;border:1px solid var(--ln);border-radius:8px;color:var(--t);font-weight:600;">Petunjuk Drop Box</button>
                     </div>
                 </div>
             </div>
 
             {{-- Item 2: Smart Locker --}}
-            <div class="card" style="background:#fff;padding:20px;border-radius:12px;border:1px solid var(--ln);box-shadow:0 1px 3px rgba(0,0,0,0.02);display:flex;gap:16px;align-items:flex-start;">
+<div class="card notif-item" data-category="tindakan peminjaman" style="background:#fff;padding:20px;border-radius:12px;border:1px solid var(--ln);box-shadow:0 1px 3px rgba(0,0,0,0.02);display:flex;gap:16px;align-items:flex-start;">
                 <div style="width:44px;height:44px;border-radius:10px;background:#dcfce7;border:1px solid #86efac;display:grid;place-items:center;font-size:18px;flex-shrink:0;">
                     <x-icon name="lock"/>
                 </div>
@@ -164,7 +164,7 @@
             </div>
 
             {{-- Item 3: Presensi Gerbang --}}
-            <div class="card" style="background:#fff;padding:20px;border-radius:12px;border:1px solid var(--ln);box-shadow:0 1px 3px rgba(0,0,0,0.02);display:flex;gap:16px;align-items:flex-start;">
+<div class="card notif-item" data-category="riwayat" style="background:#fff;padding:20px;border-radius:12px;border:1px solid var(--ln);box-shadow:0 1px 3px rgba(0,0,0,0.02);display:flex;gap:16px;align-items:flex-start;">
                 <div style="width:44px;height:44px;border-radius:10px;background:#e0f2fe;border:1px solid #7dd3fc;display:grid;place-items:center;font-size:18px;flex-shrink:0;">
                     <x-icon name="user"/>
                 </div>
@@ -185,7 +185,7 @@
             </div>
 
             {{-- Item 4: Pengembalian Selesai --}}
-            <div class="card" style="background:#fff;padding:20px;border-radius:12px;border:1px solid var(--ln);box-shadow:0 1px 3px rgba(0,0,0,0.02);display:flex;gap:16px;align-items:flex-start;">
+<div class="card notif-item" data-category="peminjaman riwayat" style="background:#fff;padding:20px;border-radius:12px;border:1px solid var(--ln);box-shadow:0 1px 3px rgba(0,0,0,0.02);display:flex;gap:16px;align-items:flex-start;">
                 <div style="width:44px;height:44px;border-radius:10px;background:#dcfce7;border:1px solid #86efac;display:grid;place-items:center;font-size:18px;flex-shrink:0;">
                     <x-icon name="check"/>
                 </div>
@@ -205,7 +205,108 @@
                 </div>
             </div>
 
-        </div>
+            <div id="notifEmpty" class="card" style="display:none;background:#fff;padding:32px 20px;border-radius:12px;border:1px dashed var(--ln);text-align:center;color:var(--m);">
+                <div style="font-size:28px;margin-bottom:6px;">🔔</div>
+                <b style="color:var(--t)">Tidak ada notifikasi pada kategori ini</b>
+                <p style="font-size:12px;margin:6px 0 0;">Pilih tab lain untuk melihat pemberitahuan lainnya.</p>
+</div>
+
+</div>
+
+<script>
+    function filterNotif(category, clicked) {
+        var items = document.querySelectorAll('.notif-item');
+        var visible = 0;
+
+        items.forEach(function (item) {
+            var categories = (item.getAttribute('data-category') || '').split(' ');
+            var show = category === 'semua' || categories.indexOf(category) !== -1;
+            item.style.display = show ? '' : 'none';
+            if (show) {
+                visible++;
+            }
+        });
+
+        var empty = document.getElementById('notifEmpty');
+        if (empty) {
+            empty.style.display = visible === 0 ? '' : 'none';
+        }
+
+        document.querySelectorAll('.notif-tab').forEach(function (tab) {
+            var active = tab === clicked;
+            tab.style.background = active ? '#153223' : '#fff';
+            tab.style.color = active ? '#fff' : 'var(--t)';
+            tab.style.borderColor = active ? '#153223' : 'var(--ln)';
+            tab.style.fontWeight = active ? '600' : '500';
+        });
+    }
+
+    function markAllRead(button) {
+        document.querySelectorAll('.notif-item').forEach(function (item) {
+            item.style.borderColor = 'var(--ln)';
+        });
+
+        var badge = document.querySelector('.notif-tab[data-filter="semua"] span');
+        if (badge) {
+            badge.textContent = '0 Baru';
+        }
+
+        if (button) {
+            button.querySelector('span').textContent = '(ok)';
+        }
+
+        if (typeof toast === 'function') {
+            toast('Semua notifikasi ditandai sudah dibaca.');
+        }
+    }
+
+    function extendLoan(button) {
+        var sisa = document.getElementById('dueSisa');
+        var batas = document.getElementById('dueBatas');
+        var detail = document.getElementById('dueDetail');
+
+        if (!batas || batas.dataset.extended === '1') {
+            return;
+        }
+
+        var bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        var due = new Date(batas.dataset.due + 'T00:00:00');
+        due.setDate(due.getDate() + 7);
+
+        var dueLabel = due.getDate() + ' ' + bulan[due.getMonth()] + ' ' + due.getFullYear();
+        var currentSisa = parseInt((sisa && sisa.dataset.sisa) ? sisa.dataset.sisa : '3', 10);
+        var newSisa = currentSisa + 7;
+
+        if (sisa) {
+            sisa.dataset.sisa = newSisa;
+            sisa.textContent = 'Sisa ' + newSisa + ' Hari';
+        }
+
+        batas.textContent = 'Batas: ' + dueLabel;
+        batas.dataset.extended = '1';
+
+        if (detail) {
+            detail.textContent = dueLabel + ' (Sisa ' + newSisa + ' Hari)';
+        }
+
+        document.querySelectorAll('button[onclick^="extendLoan"]').forEach(function (btn) {
+            btn.textContent = 'Diperpanjang';
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            btn.style.cursor = 'default';
+        });
+
+        if (typeof toast === 'function') {
+            toast('Masa pinjam Laskar Pelangi diperpanjang 7 hari. Jatuh tempo baru: ' + dueLabel + '.');
+        }
+    }
+
+    function showLockerQR() {
+        if (typeof toast === 'function') {
+            toast('QR Loker #08 Gate B ditampilkan. Pindai pada pemindai loker.');
+        }
+    }
+</script>
     </div>
 
     {{-- KOLOM KANAN: WIDGET PENGATURAN NOTIFIKASI & BANTUAN --}}
@@ -239,7 +340,7 @@
                         <div style="font-size:13px;font-weight:600;color:var(--t);display:flex;align-items:center;gap:6px;">
                             <span><x-icon name="mail"/></span> Surel / Email
                         </div>
-                        <div style="font-size:11px;color:var(--m);margin-top:2px;">{{ strtolower(str_replace(' ', '', $userName)) }}.lib@inovexa</div>
+                        <div style="font-size:11px;color:var(--m);margin-top:2px;">{{ strtolower(str_replace(' ', '', $userName)) }}@gmail.com</div>
                     </div>
                     <label style="position:relative;display:inline-block;width:40px;height:22px;cursor:pointer;">
                         <input type="checkbox" checked style="opacity:0;width:0;height:0;">

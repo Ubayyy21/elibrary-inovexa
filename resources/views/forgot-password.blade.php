@@ -9,7 +9,7 @@
 
 <div class="lg" style="min-height:0;padding-top:12px">
     <div class="lp">
-        <div class="logo"><i style="background:#fff;color:var(--g)">X</i><div>Inovexa Technologies<small style="color:#a9c0b2">PEMULIHAN AKSES</small></div></div>
+        <div class="logo"><img src="{{ asset('foto/logo.jpeg') }}" alt="Logo Inovexa Technologies" style="width:32px;height:32px;object-fit:contain;background:#fff;border-radius:8px;padding:2px"><div>Inovexa Technologies<small style="color:#a9c0b2">PEMULIHAN AKSES</small></div></div>
         <span class="tag" style="align-self:start">Atur Ulang Sandi Anggota</span>
         <h2>Pulihkan Sandi Portal Anda.</h2>
         <span style="font-size:12px;color:#c9d8cf">Masukkan NPM Anggota perpustakaan atau 16 digit NIK yang terdaftar, lalu tentukan kata sandi baru Anda. Kata sandi akan langsung aktif.</span>

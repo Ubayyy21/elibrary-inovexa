@@ -40,10 +40,11 @@ class AuthController extends Controller
         if ($lib->verify($id, $data['password'], $data['role'])) {
             $request->session()->regenerate();
 
-            $acc = $lib->findAccount($id);
+            $key = $id;
+            $acc = $lib->findAccount($key);
             // Cari ID resmi kartu (bukan NIK) untuk disimpan di sesi
-            $displayId = $id;
-            if (strlen($id) === 16 && ctype_digit($id)) {
+            $displayId = $key;
+            if (strlen($key) === 16 && ctype_digit($key)) {
                 foreach ($lib->users as $u) {
                     if ($u['n'] === $acc['name']) {
                         $displayId = $u['i'];
@@ -62,7 +63,7 @@ class AuthController extends Controller
         }
 
         return redirect()->route('login', $data['role'])
-            ->with('err', 'ID/NIK atau kata sandi tidak cocok.');
+            ->with('err', 'ID/NIK/email atau kata sandi tidak cocok.');
     }
 
     public function logout(Request $request)
@@ -92,12 +93,12 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|min:3|max:60',
-            'nik' => 'required|digits:16',
+            'nik' => 'required|string|min:3',
             'password' => 'required|string|min:6|confirmed',
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
-            'nik.required' => 'Nomor Induk Kependudukan (NIK) wajib diisi.',
-            'nik.digits' => 'NIK harus berupa 16 digit angka sesuai KTP.',
+            'nik.required' => 'Nomor NPM Anggota Perpustakaan/email wajib diisi.',
+            'nik.min' => 'Nomor NPM Anggota Perpustakaan/email minimal 3 karakter.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 6 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
@@ -107,7 +108,7 @@ class AuthController extends Controller
 
         if ($lib->memberTaken($data['nik'])) {
             return back()->withInput($request->only('name', 'nik'))
-                ->withErrors(['nik' => 'NIK ini sudah terdaftar sebagai anggota. Silakan masuk atau gunakan fitur Lupa Kata Sandi.']);
+                ->withErrors(['nik' => 'NPM/email ini sudah terdaftar sebagai anggota. Silakan masuk atau gunakan fitur Lupa Kata Sandi.']);
         }
 
         $created = $lib->registerMember(trim($data['name']), trim($data['nik']), $data['password']);

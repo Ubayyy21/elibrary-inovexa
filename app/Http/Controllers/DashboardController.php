@@ -42,6 +42,11 @@ class DashboardController extends Controller
             } elseif ($catalogSort === 'title') {
                 usort($catalogBooks, fn (array $first, array $second): int => strcasecmp($first['t'], $second['t']));
             }
+
+            // Jika pencarian menghasilkan tepat satu buku, langsung buka buku tersebut.
+            if ($catalogQuery !== '' && count($catalogBooks) === 1) {
+                return redirect()->route('elib.read', ['id' => $catalogBooks[0]['id']]);
+            }
         }
 
         $catalogCategories = array_values(array_unique(array_map(fn (array $book): string => $book['c'], $lib->books)));
