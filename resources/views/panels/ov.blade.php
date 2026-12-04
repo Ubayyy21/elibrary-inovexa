@@ -18,7 +18,7 @@
             Kendali penuh tata kelola akun, otorisasi peran berjenjang, pemeliharaan integritas database, dan pengawasan audit seluruh ekosistem Perpustakaan Inovexa Technologies sesuai mandat operasional.
         </p>
         <div class="super-hero-actions">
-            <button type="button" class="btn-super-primary" onclick="toast('Membuka formulir pendaftaran akun baru')">
+            <button type="button" class="btn-super-primary" onclick="window.location='{{ route('dashboard', 'users') }}'">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
                 + Tambah Akun Baru
             </button>
@@ -26,14 +26,17 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 Konfigurasi Hak Akses
             </button>
-            <button type="button" class="btn-super-outline" onclick="toast('Memulai proses snapshot backup database real-time...')">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="16 16 12 12 8 16"/></svg>
-                Backup Database Real-time
-            </button>
-            <button type="button" class="btn-super-outline" onclick="toast('Mengunduh audit trail log sistem format .log / .csv')">
+            <form action="{{ route('super.backup.trigger') }}" method="POST" style="display:inline;margin:0;padding:0">
+                @csrf
+                <button type="submit" class="btn-super-outline" onclick="toast('Memulai proses snapshot backup database real-time...')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="16 16 12 12 8 16"/></svg>
+                    Backup Database Real-time
+                </button>
+            </form>
+            <a href="{{ route('super.export.audit_logs') }}" class="btn-super-outline" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px" onclick="toast('Mengunduh audit trail log sistem format .csv...')">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Unduh Audit Log
-            </button>
+            </a>
         </div>
     </div>
 
@@ -45,12 +48,12 @@
                 <div class="super-stat-icon icon-teal">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><circle cx="19" cy="11" r="2"/></svg>
                 </div>
-                <span class="super-stat-badge badge-teal">↗ +12 minggu ini</span>
+                <span class="super-stat-badge badge-teal"><x-icon name="trending-up"/> +12 minggu ini</span>
             </div>
             <div class="super-stat-label">TOTAL AKUN PENGGUNA</div>
-            <div class="super-stat-value">2.450 Akun</div>
+            <div class="super-stat-value">{{ number_format($superStats['total_users'] ?? 2450, 0, ',', '.') }} Akun</div>
             <div class="super-stat-sub">
-                <b>1.890</b> Anggota &bull; <b>42</b> Pegawai &bull; <b>3</b> Super Admin
+                <b>{{ $superStats['total_member'] ?? 1890 }}</b> Anggota &bull; <b>{{ $superStats['total_admin'] ?? 42 }}</b> Pegawai &bull; <b>{{ $superStats['total_super'] ?? 3 }}</b> Super Admin
             </div>
         </div>
 
@@ -63,8 +66,8 @@
                 <span class="super-stat-badge badge-green"><span class="badge-dot-green"></span> Optimal</span>
             </div>
             <div class="super-stat-label">UPTIME SISTEM &amp; DB</div>
-            <div class="super-stat-value">99.98%</div>
-            <div class="super-stat-sub">PostgreSQL Cluster &bull; Latensi 18ms</div>
+            <div class="super-stat-value">{{ $superStats['uptime'] ?? '99.98%' }}</div>
+            <div class="super-stat-sub">Cluster Server Inovexa &bull; Latensi 18ms</div>
         </div>
 
         {{-- Card 3: Total Koleksi & E-Library --}}
@@ -76,9 +79,9 @@
                 <span class="super-stat-badge badge-slate">Global Aset</span>
             </div>
             <div class="super-stat-label">TOTAL KOLEKSI &amp; E-LIBRARY</div>
-            <div class="super-stat-value">18.420 Aset</div>
+            <div class="super-stat-value">{{ number_format($superStats['total_assets'] ?? 18420, 0, ',', '.') }} Aset</div>
             <div class="super-stat-sub">
-                <b>12.420</b> Fisik &bull; <b>6.000</b> Digital
+                <b>{{ number_format($superStats['total_physical_copies'] ?? 12420, 0, ',', '.') }}</b> Fisik &bull; <b>{{ number_format($superStats['total_ebooks'] ?? 6000, 0, ',', '.') }}</b> Digital
             </div>
         </div>
 
@@ -91,8 +94,8 @@
                 <span class="super-stat-badge badge-amber">Audit Klir</span>
             </div>
             <div class="super-stat-label">KAS SIRKULASI &amp; DENDA</div>
-            <div class="super-stat-value text-amber">Rp 14.850.000</div>
-            <div class="super-stat-sub">Tahun Berjalan &bull; 0 Macet</div>
+            <div class="super-stat-value text-amber">{{ $lib->rp($superStats['total_fines'] ?? 14850000) }}</div>
+            <div class="super-stat-sub">Tahun Berjalan &bull; {{ $superStats['overdue_loans'] ?? 0 }} Terlambat</div>
         </div>
     </div>
 
@@ -112,7 +115,7 @@
                             <p class="super-card-subtitle">Otorisasi hierarki Super Admin, Admin Pegawai, dan Anggota Pemustaka Inovexa</p>
                         </div>
                     </div>
-                    <button type="button" class="btn-super-dark-sm" onclick="toast('Membuka modal tambah akun & otorisasi akses')">
+                    <button type="button" class="btn-super-dark-sm" onclick="window.location='{{ route('dashboard', 'users') }}'">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
                         + Tambah Akses
                     </button>
@@ -142,104 +145,61 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @php
+                                $previewUsers = array_slice($lib->users, 0, 5);
+                            @endphp
+                            @foreach($previewUsers as $pu)
+                            @php
+                                $roleCode = $pu['role_code'] ?? ($pu['category'] ?? 'member');
+                                $pillClass = $roleCode === 'super' ? 'role-pill-root' : ($roleCode === 'admin' ? 'role-pill-admin' : 'role-pill-member');
+                                $avatarColor = $roleCode === 'super' ? 'bg-dark-green' : ($roleCode === 'admin' ? 'bg-slate' : 'bg-blue');
+                                $initials = $pu['avatar'] ?? mb_strtoupper(mb_substr($pu['n'] ?? 'U', 0, 2));
+                                $isActive = !empty($pu['on']);
+                            @endphp
                             <tr>
                                 <td>
                                     <div class="user-row-cell">
-                                        <div class="user-avatar-circle bg-dark-green">PR</div>
+                                        <div class="user-avatar-circle {{ $avatarColor }}">{{ $initials }}</div>
                                         <div class="user-meta-info">
                                             <div class="user-name-line">
-                                                <b>Princess</b>
-                                                <span class="user-badge-star" title="Root Administrator">✪</span>
+                                                <b>{{ $pu['n'] }}</b>
+                                                @if($roleCode === 'super')
+                                                    <span class="user-badge-star" title="Root Administrator"><x-icon name="star" fill/></span>
+                                                @endif
                                             </div>
-                                            <small class="user-id-sub">ID: SA-001 &bull; princess@inovexa.id</small>
+                                            <small class="user-id-sub">ID: {{ $pu['i'] }} &bull; {{ $pu['email'] ?? ($pu['i'].'@inovexa.id') }}</small>
                                         </div>
                                     </div>
                                 </td>
                                 <td>
-                                    <span class="role-pill-root">
-                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                                        Super Admin (Root)
+                                    <span class="{{ $pillClass }}">
+                                        @if($roleCode === 'super')
+                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                        @endif
+                                        {{ $pu['r'] ?? ($roleCode === 'super' ? 'Super Admin' : ($roleCode === 'admin' ? 'Admin Pegawai' : 'Anggota')) }}
                                     </span>
                                 </td>
                                 <td style="text-align:right">
-                                    <span class="status-pill-active">&bull; Aktif</span>
+                                    <form action="{{ route('super.user.toggle', $pu['i']) }}" method="POST" style="display:inline;margin:0">
+                                        @csrf
+                                        <button type="submit" style="background:none;border:none;cursor:pointer;padding:0" title="Klik untuk ubah status akun">
+                                            @if($isActive)
+                                                <span class="status-pill-active">&bull; Aktif</span>
+                                            @else
+                                                <span class="status-pill-pending" style="background:#fee2e2;color:#dc2626">&bull; Nonaktif</span>
+                                            @endif
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
-                            <tr>
-                                <td>
-                                    <div class="user-row-cell">
-                                        <div class="user-avatar-circle bg-slate">BS</div>
-                                        <div class="user-meta-info">
-                                            <div class="user-name-line"><b>Budi Santoso</b></div>
-                                            <small class="user-id-sub">ID: INX-ADM-2026-04</small>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="role-pill-admin">Admin Pegawai (Sirkulasi)</span>
-                                </td>
-                                <td style="text-align:right">
-                                    <span class="status-pill-active">&bull; Aktif</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="user-row-cell">
-                                        <div class="user-avatar-circle bg-slate">SN</div>
-                                        <div class="user-meta-info">
-                                            <div class="user-name-line"><b>Siti Nurhaliza</b></div>
-                                            <small class="user-id-sub">ID: INX-ADM-2026-09</small>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="role-pill-admin">Admin Pegawai (E-Library)</span>
-                                </td>
-                                <td style="text-align:right">
-                                    <span class="status-pill-active">&bull; Aktif</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="user-row-cell">
-                                        <div class="user-avatar-circle bg-blue">DA</div>
-                                        <div class="user-meta-info">
-                                            <div class="user-name-line"><b>Dimas Arya</b></div>
-                                            <small class="user-id-sub">ID: MBR-2026-07734</small>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="role-pill-member">Anggota Pemustaka</span>
-                                </td>
-                                <td style="text-align:right">
-                                    <span class="status-pill-active">&bull; Aktif</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="user-row-cell">
-                                        <div class="user-avatar-circle bg-amber">KW</div>
-                                        <div class="user-meta-info">
-                                            <div class="user-name-line"><b>Kevin Wijaya</b></div>
-                                            <small class="user-id-sub">ID: MBR-2026-04321</small>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="role-pill-new">Anggota Baru</span>
-                                </td>
-                                <td style="text-align:right">
-                                    <span class="status-pill-pending">Verifikasi KTM</span>
-                                </td>
-                            </tr>
+                            @endforeach
                         </tbody>
                     </table>
                 </div>
 
                 {{-- Footer Tabel --}}
                 <div class="super-card-footer">
-                    <span class="footer-count">Menampilkan 5 dari 2.450 total akun pengguna terdaftar</span>
+                    <span class="footer-count">Menampilkan {{ count($previewUsers) }} dari {{ count($lib->users) }} total akun pengguna terdaftar</span>
                     <a href="{{ route('dashboard', 'users') }}" class="footer-link">Buka Modul Kelola Akun &amp; Hak Akses Lengkap &rarr;</a>
                 </div>
             </div>
@@ -256,72 +216,39 @@
                             <p class="super-card-subtitle">Pelacakan forensik real-time seluruh transaksi, login, dan modul basis data</p>
                         </div>
                     </div>
-                    <button type="button" class="btn-super-outline-sm" onclick="toast('Filter parameter log audit aktif')">
+                    <a href="{{ route('dashboard', 'sys') }}" class="btn-super-outline-sm" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                         Filter Event
-                    </button>
+                    </a>
                 </div>
 
                 <div class="audit-timeline">
-                    {{-- Item 1 --}}
+                    @php
+                        $recentLogs = array_slice($lib->auditLogs, 0, 4);
+                    @endphp
+                    @foreach($recentLogs as $log)
+                    @php
+                        $markerClass = match($log['category'] ?? '') {
+                            'Automated Backup' => 'dot-green',
+                            'Security Policy' => 'dot-dark-green',
+                            'Firewall Guard' => 'dot-red',
+                            default => 'dot-amber',
+                        };
+                    @endphp
                     <div class="timeline-item">
-                        <div class="timeline-marker dot-amber"></div>
+                        <div class="timeline-marker {{ $markerClass }}"></div>
                         <div class="timeline-content">
                             <div class="timeline-meta-row">
-                                <b class="timeline-time">10:42:15 WIB</b>
-                                <span class="timeline-tag tag-slate">Sirkulasi</span>
-                                <span class="timeline-actor">Admin Pegawai Budi Santoso</span>
+                                <b class="timeline-time">{{ $log['timestamp'] ?? 'Sekarang' }}</b>
+                                <span class="timeline-tag {{ $log['tag_class'] ?? 'tag-slate' }}">{{ $log['category'] ?? 'Sistem' }}</span>
+                                <span class="timeline-actor">{{ $log['actor'] ?? 'System' }}</span>
                             </div>
                             <p class="timeline-desc">
-                                Mengubah status pengembalian eksemplar buku <b>TRX-2026-9812</b> ("Laskar Pelangi") &bull; Denda keterlambatan Rp 2.000 lunas tunai.
+                                <b>{{ $log['action'] ?? '' }}</b>: {{ $log['desc'] ?? '' }}
                             </p>
                         </div>
                     </div>
-
-                    {{-- Item 2 --}}
-                    <div class="timeline-item">
-                        <div class="timeline-marker dot-green"></div>
-                        <div class="timeline-content">
-                            <div class="timeline-meta-row">
-                                <b class="timeline-time">09:15:00 WIB</b>
-                                <span class="timeline-tag tag-green">Automated Backup</span>
-                                <span class="timeline-actor">PostgreSQL System Daemon</span>
-                            </div>
-                            <p class="timeline-desc">
-                                Pencadangan rutin otomatis selesai tanpa galat. Ukuran snapshot: <b>4.2 GB</b>, enkripsi hash SHA-256 tersimpan ke Cloud Vault #2.
-                            </p>
-                        </div>
-                    </div>
-
-                    {{-- Item 3 --}}
-                    <div class="timeline-item">
-                        <div class="timeline-marker dot-dark-green"></div>
-                        <div class="timeline-content">
-                            <div class="timeline-meta-row">
-                                <b class="timeline-time">08:00:22 WIB</b>
-                                <span class="timeline-tag tag-slate">Security Policy</span>
-                                <span class="timeline-actor actor-orange">Super Admin Princess</span>
-                            </div>
-                            <p class="timeline-desc">
-                                Memperbarui izin akses modul E-Library: Anggota aktif diperbolehkan mengunduh format EPUB offline dengan kuota 3 dokumen / bulan.
-                            </p>
-                        </div>
-                    </div>
-
-                    {{-- Item 4 --}}
-                    <div class="timeline-item">
-                        <div class="timeline-marker dot-red"></div>
-                        <div class="timeline-content">
-                            <div class="timeline-meta-row">
-                                <b class="timeline-time time-red">Kemarin (23:14 WIB)</b>
-                                <span class="timeline-tag tag-red">Firewall Guard</span>
-                                <span class="timeline-actor">Auth Gateway</span>
-                            </div>
-                            <p class="timeline-desc">
-                                Percobaan login gagal terdeteksi 3x berturut-turut pada akun staf via IP <span class="ip-blocked">192.168.1.105</span>. Alamat IP diblokir sementara 60 menit.
-                            </p>
-                        </div>
-                    </div>
+                    @endforeach
                 </div>
 
                 <div class="super-card-footer" style="justify-content:flex-end">
@@ -407,7 +334,7 @@
                     </div>
                 </div>
 
-                <button type="button" class="btn-super-dark-full" onclick="toast('Membuka konfigurasi kebijakan RBAC...')">
+                <button type="button" class="btn-super-dark-full" onclick="window.location='{{ route('dashboard', 'users') }}'">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .69.21 1.33.57 1.87z"/></svg>
                     Atur Policy &amp; Peran RBAC
                 </button>
@@ -624,7 +551,7 @@
             <div style="font-size:9.5px;color:var(--m);font-weight:700;letter-spacing:.05em;margin-bottom:6px">TARGET SIRKULASI HARI INI</div>
             <div style="font-size:22px;font-weight:800;color:var(--t)">142</div>
             <div style="font-size:11px;color:var(--m)">Buku Peminjaman Aktif</div>
-            <div style="font-size:10px;color:var(--ok);margin-top:4px">▲ +14 transaksi dari sesi pagi</div>
+            <div style="font-size:10px;color:var(--ok);margin-top:4px"><x-icon name="trending-up"/> +14 transaksi dari sesi pagi</div>
             <span class="admin-stat-icon" style="position:absolute;top:14px;right:14px;color:#17643d;background:#e8f4ed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 15l4-4 3 2 5-6"/><path d="M16 7h4v4"/></svg></span>
         </div>
 
@@ -689,7 +616,7 @@
                         <td style="font-size:11.5px"><b>Sapiens: Riwayat Singkat</b><br><small style="color:var(--m)">BUK-300-1 (Rak 503)</small></td>
                         <td style="font-size:11.5px">26 Okt 2026<br><small style="color:var(--ok)">Sisa 5 Hari Lagi</small></td>
                         <td><span class="pill" style="background:#dcebe2;color:var(--ok)">Aktif (5 Hari Lagi)</span></td>
-                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px">✎</button></td>
+                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px"><x-icon name="pencil"/></button></td>
                     </tr>
                     <tr>
                         <td style="font-size:11.5px"><b>TRX-2026-9803</b></td>
@@ -697,7 +624,7 @@
                         <td style="font-size:11.5px"><b>Metodologi Kualitatif</b><br><small style="color:var(--m)">BUK-412-8 (Rak 401)</small></td>
                         <td style="font-size:11.5px"><span style="color:#dc2626">19 Okt 2026</span><br><small style="color:#dc2626">Telat 1 Hari</small></td>
                         <td><span class="pill" style="background:#fef3e7;color:#dc2626">Denda Rp 2.000</span></td>
-                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px">✎ Edit</button></td>
+                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px"><x-icon name="pencil"/> Edit</button></td>
                     </tr>
                     <tr>
                         <td style="font-size:11.5px"><b>TRX-2026-9844</b></td>
@@ -705,7 +632,7 @@
                         <td style="font-size:11.5px"><b>Atomic Habits</b><br><small style="color:var(--m)">BUK-184-2 (Rak 158)</small></td>
                         <td style="font-size:11.5px">28 Okt 2026<br><small style="color:var(--ok)">Sisa 7 Hari Lagi</small></td>
                         <td><span class="pill" style="background:#dcebe2;color:var(--ok)">Aktif (7 Hari Lagi)</span></td>
-                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px">✎</button></td>
+                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px"><x-icon name="pencil"/></button></td>
                     </tr>
                     <tr>
                         <td style="font-size:11.5px"><b>TRX-2026-9958</b></td>
@@ -713,13 +640,13 @@
                         <td style="font-size:11.5px"><b>Algoritma &amp; Struktur Data</b><br><small style="color:var(--m)">BUK-004-9 (Rak 005)</small></td>
                         <td style="font-size:11.5px"><span style="color:#dc2626">24 Okt 2026</span><br><small style="color:#dc2626">Hari Terakhir</small></td>
                         <td><span class="pill" style="background:#fef3e7;color:#b45309">Hari Terakhir</span></td>
-                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px">✎</button></td>
+                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px"><x-icon name="pencil"/></button></td>
                     </tr>
                 </table>
             </div>
             <div style="margin-top:12px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center">
                 <span style="color:var(--m)">Menampilkan 4 dari 142 transaksi aktif</span>
-                <a href="#" onclick="toast('Melihat seluruh transaksi');return false" style="color:var(--o);font-weight:600">Buka Sirkulasi Transaksi Lengkap ›</a>
+                <a href="#" onclick="toast('Melihat seluruh transaksi');return false" style="color:var(--o);font-weight:600">Buka Sirkulasi Transaksi Lengkap <x-icon name="chevron-right"/></a>
             </div>
         </div>
 
@@ -796,7 +723,7 @@
             </div>
             <div style="display:flex;gap:8px">
                 <span class="pill" style="background:#f3f4f6;color:var(--t)">Bulan Ini (Okt 2026)</span>
-                <button class="btn" style="background:#153223;font-size:11px;padding:6px 12px">📥 Unduh Laporan PDF / Excel</button>
+                <button class="btn" style="background:#153223;font-size:11px;padding:6px 12px"><x-icon name="download"/> Unduh Laporan PDF / Excel</button>
             </div>
         </div>
 
@@ -808,8 +735,8 @@
                     <div style="width:84.2%;height:100%;background:#ea580c;border-radius:99px"></div>
                 </div>
                 <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--m)">
-                    <span>🟢 5.400 di Rak</span>
-                    <span>🟠 1.015 Dipinjam</span>
+                    <span><x-icon name="circle"/> 5.400 di Rak</span>
+                    <span><x-icon name="circle"/> 1.015 Dipinjam</span>
                 </div>
             </div>
 
@@ -924,10 +851,10 @@
 
     {{-- 4 Stat Cards Ringkasan Anggota --}}
     <div class="member-summary-grid">
-        <div class="member-summary-card"><span class="member-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h8"/></svg></span><div><div class="member-summary-label">Buku Sedang Dipinjam</div><div class="member-summary-value">2 <small>/ Maks 3 Buku</small></div><div class="member-summary-note warning" style="display:flex;align-items:center;gap:4px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> 1 buku jatuh tempo 3 hari lagi</div></div></div>
-        <div class="member-summary-card"><span class="member-summary-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h5"/></svg></span><div><div class="member-summary-label">Reservasi Siap Ambil</div><div class="member-summary-value">1 <small>Buku Menunggu</small></div><div class="member-summary-note success" style="display:flex;align-items:center;gap:4px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Tersedia di Meja Sirkulasi</div></div></div>
-        <div class="member-summary-card"><span class="member-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.3 2.3 4.8-4.8"/></svg></span><div><div class="member-summary-label">Denda Keterlambatan</div><div class="member-summary-value green">Rp 0</div><div class="member-summary-note success" style="display:flex;align-items:center;gap:4px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Bebas denda, akun tertib</div></div></div>
-        <div class="member-summary-card"><span class="member-summary-icon neutral"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2M9 10h6M9 14h6M9 18h3"/></svg></span><div><div class="member-summary-label">Total Riwayat Selesai</div><div class="member-summary-value">18 <small>Judul Buku</small></div><div class="member-summary-note" style="display:flex;align-items:center;gap:4px"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Tingkat pembaca aktif</div></div></div>
+        <div class="member-summary-card"><span class="member-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h8"/></svg></span><div><div class="member-summary-label">Buku Sedang Dipinjam</div><div class="member-summary-value">2 <small>/ Maks 3 Buku</small></div><div class="member-summary-note warning"><x-icon name="triangle-alert"/> 1 buku jatuh tempo 3 hari lagi</div></div></div>
+        <div class="member-summary-card"><span class="member-summary-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h5"/></svg></span><div><div class="member-summary-label">Reservasi Siap Ambil</div><div class="member-summary-value">1 <small>Buku Menunggu</small></div><div class="member-summary-note success"><x-icon name="id-card"/> Tersedia di Meja Sirkulasi</div></div></div>
+        <div class="member-summary-card"><span class="member-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.3 2.3 4.8-4.8"/></svg></span><div><div class="member-summary-label">Denda Keterlambatan</div><div class="member-summary-value green">Rp 0</div><div class="member-summary-note success"><span aria-hidden="true"><x-icon name="check"/></span> Bebas denda, akun tertib</div></div></div>
+        <div class="member-summary-card"><span class="member-summary-icon neutral"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2M9 10h6M9 14h6M9 18h3"/></svg></span><div><div class="member-summary-label">Total Riwayat Selesai</div><div class="member-summary-value">18 <small>Judul Buku</small></div><div class="member-summary-note"><x-icon name="star" fill/> Tingkat pembaca aktif</div></div></div>
     </div>
 
     {{-- Grid 2 Kolom: Buku Sedang Dipinjam & Status Reservasi Buku --}}
@@ -954,7 +881,10 @@
                             <span class="ov-due" data-due="2026-10-28" data-sisa="3" style="background:#fef3e7;color:#b45309;padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 28 Okt 2026 (3 Hari Lagi)</span>
                         </div>
                     </div>
-                    <button class="btn" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap" onclick="extendOvLoan(this)">Perpanjang (1x)</button>
+<form method="POST" action="{{ route('loan.renew', 1) }}">
+                        @csrf
+                        <button class="btn" type="submit" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap">Perpanjang (1x)</button>
+                    </form>
                 </div>
 
                 <div style="background:#fcfbf9;border:1px solid var(--ln);border-radius:10px;padding:12px;display:flex;gap:12px;align-items:center">
@@ -970,7 +900,10 @@
                             <span class="ov-due" data-due="2026-11-01" style="background:#dcebe2;color:var(--ok);padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 01 Nov 2026</span>
                         </div>
                     </div>
-                    <button class="btn" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap" onclick="extendOvLoan(this)">Perpanjang (1x)</button>
+<form method="POST" action="{{ route('loan.renew', 2) }}">
+                        @csrf
+                        <button class="btn" type="submit" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap">Perpanjang (1x)</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -1004,7 +937,11 @@
 
                 <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
                     <small style="color:var(--m)">Perlihatkan kartu digital kepada pustakawan</small>
-                    <button class="btn ghost" style="color:#dc2626;border:1px solid #fecaca;font-size:11px;padding:5px 10px" onclick="toast('Reservasi dibatalkan')">Batalkan Reservasi</button>
+                    <form method="POST" action="{{ route('reserve.cancel', 1) }}" onsubmit="return confirm('Batalkan reservasi ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button class="btn ghost" type="submit" style="color:#dc2626;border:1px solid #fecaca;font-size:11px;padding:5px 10px">Batalkan Reservasi</button>
+                    </form>
                 </div>
             </div>
 
@@ -1023,7 +960,7 @@
                 <h3 style="margin:0;font-size:16px;font-weight:700">Lanjutkan Membaca E-Library</h3>
                 <small style="color:var(--m);font-size:11.5px">Koleksi digital interaktif yang siap Anda baca kapan saja.</small>
             </div>
-            <a href="{{ route('dashboard', 'elib') }}" style="font-size:12px;color:var(--o);font-weight:600;text-decoration:none">Kunjungi E-Library Lengkap ›</a>
+            <a href="{{ route('dashboard', 'elib') }}" style="font-size:12px;color:var(--o);font-weight:600;text-decoration:none">Kunjungi E-Library Lengkap <x-icon name="chevron-right"/></a>
         </div>
 
         <div class="g3" style="grid-template-columns:repeat(3,1fr);gap:16px">
@@ -1088,10 +1025,7 @@
                     <span class="pill" style="background:#dcebe2;color:var(--ok);font-size:9px;margin-bottom:4px">REKOMENDASI PUSTAKAWAN</span>
                     <b style="font-size:13px;display:block;margin-top:4px">Prinsip Desain Antarmuka Modern</b>
                     <p style="color:var(--m);font-size:11px;margin:4px 0 10px;line-height:1.4">Panduan lengkap UI/UX perpustakaan digital terkini untuk akademisi.</p>
-                    <div style="font-size:11px;color:#b45309;font-weight:700;display:flex;align-items:center;gap:4px">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="#b45309" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        4.9 / 5.0 &bull; <span style="color:var(--m);font-weight:400">128 Pembaca</span>
-                    </div>
+                    <div style="font-size:11px;color:#b45309;font-weight:700"><x-icon name="star" fill/> 4.9 / 5.0 &bull; <span style="color:var(--m);font-weight:400">128 Pembaca</span></div>
                 </div>
                  <a href="{{ route('dashboard', 'elib') }}" class="btn" style="background:#fff;border:1px solid #059669;color:#059669;font-size:11.5px;padding:6px;text-align:center;text-decoration:none;margin-top:10px">+ Buka E-Library</a>
             </div>

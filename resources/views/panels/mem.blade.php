@@ -139,6 +139,40 @@
             'status_filter' => 'active',
         ],
     ];
+
+    // Merge members dynamically from $lib->users
+    $existingNias = array_column($superMembers, 'nia');
+    foreach (($lib->users ?? []) as $uRow) {
+        if (($uRow['role'] ?? '') === 'member' && !in_array($uRow['code'] ?? '', $existingNias)) {
+            $code = $uRow['code'] ?? ('MBR-'.rand(1000,9999));
+            $initials = strtoupper(substr($uRow['name'] ?? 'U', 0, 2));
+            $superMembers[] = [
+                'name' => $uRow['name'] ?? 'Anggota Baru',
+                'nia' => $code,
+                'nik_masked' => !empty($uRow['nik']) ? substr($uRow['nik'], 0, 8).'****'.substr($uRow['nik'], -4) : '31740924****0099',
+                'category_title' => $uRow['category'] ?? 'Umum / Reguler',
+                'category_verified' => ($uRow['status'] ?? 'active') === 'active',
+                'quota_desc' => 'Kuota: '.($uRow['quota'] ?? 3).' Buku',
+                'repo_desc' => 'Katalog Sirkulasi Biasa',
+                'status_type' => ($uRow['status'] ?? 'active') === 'active' ? 'active' : 'freeze',
+                'status_label' => ($uRow['status'] ?? 'active') === 'active' ? 'Aktif' : 'Nonaktif',
+                'status_sub' => 'Terdaftar di Basis Data',
+                'last_session' => 'Baru Saja',
+                'last_location' => 'Portal Inovexa',
+                'avatar' => $initials,
+                'avatar_class' => 'member-avatar-mint',
+                'selected' => false,
+                'email' => $uRow['email'] ?? '',
+                'phone' => $uRow['phone'] ?? '+62 812-xxxx-xxxx',
+                'valid_until' => '31 Des 2027',
+                'limit_books' => ($uRow['quota'] ?? 3).' Buku',
+                'repo_access' => 'Standar OPAC',
+                'dispensation' => 'Nonaktif',
+                'category_filter' => str_contains(strtolower($uRow['category'] ?? ''), 'dosen') ? 'dosen' : (str_contains(strtolower($uRow['category'] ?? ''), 'mahasiswa') ? 'mahasiswa' : 'umum'),
+                'status_filter' => ($uRow['status'] ?? 'active') === 'active' ? 'active' : 'freeze',
+            ];
+        }
+    }
 @endphp
 
 <div class="super-member-page">
@@ -146,7 +180,7 @@
     {{-- Breadcrumb Persis Figma --}}
     <div class="super-member-breadcrumb">
         <a href="{{ route('dashboard', 'ov') }}" class="super-member-bread-link">Dashboard Super Admin</a>
-        <span class="super-member-bread-sep">›</span>
+        <span class="super-member-bread-sep"><x-icon name="chevron-right"/></span>
         <span class="super-member-bread-current">Kelola Data Anggota</span>
     </div>
 
@@ -267,7 +301,7 @@
             {{-- Filter & Search Toolbar --}}
             <div class="super-member-toolbar">
                 <div class="super-member-search-box">
-                    <span class="super-member-search-icon">🔍</span>
+                    <span class="super-member-search-icon"><x-icon name="search"/></span>
                     <input type="text" id="member-search-input" class="super-member-search-input" placeholder="Cari berdasarkan NIK, NIA, nama lengkap, atau email SSO..." onkeyup="filterSuperMembersTable()">
                 </div>
                 <select id="member-category-filter" class="super-member-select" onchange="filterSuperMembersTable()">
@@ -292,13 +326,13 @@
                 </div>
                 <div class="super-member-bulk-actions">
                     <button type="button" class="btn-member-bulk" onclick="toast('Kredensial aktivasi smart card berhasil dikirim ulang ke kontak anggota.')">
-                        <span>✉️</span> Kirim Kredensial Ulang
+                        <span><x-icon name="mail"/></span> Kirim Kredensial Ulang
                     </button>
                     <button type="button" class="btn-member-bulk-danger" onclick="toast('Anggota terpilih telah dibekukan sementara dari transaksi sirkulasi.')">
-                        <span>❄️</span> Bekukan Sementara
+                        <span><x-icon name="snowflake"/></span> Bekukan Sementara
                     </button>
                     <button type="button" class="btn-member-bulk" onclick="toast('Limit kuota peminjaman berhasil dibuka (Super Admin Override).')">
-                        <span>⚡</span> Bypass Limit Kuota
+                        <span><x-icon name="zap"/></span> Bypass Limit Kuota
                     </button>
                 </div>
             </div>
@@ -360,22 +394,36 @@
                                     </span>
                                 @elseif($m['status_type'] === 'verify')
                                     <span class="compliance-pill compliance-pill-amber">
-                                        <span>⚠️</span>
+                                        <span><x-icon name="triangle-alert"/></span>
                                         <span>{{ $m['status_label'] }}</span>
                                     </span>
                                 @else
                                     <span class="compliance-pill compliance-pill-red">
-                                        <span>⊘</span>
+                                        <span><x-icon name="ban"/></span>
                                         <span>{{ $m['status_label'] }}</span>
                                     </span>
                                 @endif
                                 <div class="compliance-sub">{{ $m['status_sub'] }}</div>
                             </td>
 
-                            {{-- Kolom 4: Sesi Terakhir --}}
+                            {{-- Kolom 4: Sesi Terakhir & Aksi --}}
                             <td>
                                 <div class="session-time">{{ $m['last_session'] }}</div>
-                                <div class="session-location">{{ $m['last_location'] }}</div>
+                                <div class="session-location" style="margin-bottom:6px">{{ $m['last_location'] }}</div>
+                                <div style="display:flex;gap:4px;justify-content:flex-start;align-items:center" onclick="event.stopPropagation()">
+                                    @if($m['status_type'] === 'verify')
+                                    <form action="{{ route('super.member.verify', $m['nia']) }}" method="POST" style="display:inline;margin:0">
+                                        @csrf
+                                        <button type="submit" class="btn-member-bulk" style="padding:2px 7px;font-size:10px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:4px;cursor:pointer" title="Verifikasi KTM Sekarang">✓ Verifikasi</button>
+                                    </form>
+                                    @endif
+                                    <button type="button" class="btn-member-bulk" style="padding:2px 7px;font-size:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer" onclick="openQuotaModalFor('{{ addslashes($m['nia']) }}', '{{ addslashes($m['limit_books']) }}', '{{ addslashes($m['repo_access']) }}', '{{ addslashes($m['dispensation']) }}')" title="Ubah Kuota">⚙ Kuota</button>
+                                    <form action="{{ route('super.member.delete', $m['nia']) }}" method="POST" style="display:inline;margin:0" onsubmit="return confirm('Hapus data anggota {{ addslashes($m['name']) }} ({{ $m['nia'] }})?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn-member-bulk-danger" style="padding:2px 6px;font-size:10px;background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:4px;cursor:pointer" title="Hapus Anggota">✕</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                         @endforeach
@@ -386,15 +434,15 @@
                 <div class="super-member-table-footer">
                     <span>Menampilkan 5 dari 2.450 anggota terdaftar di direktori</span>
                     <div style="display:flex;align-items:center;gap:12px">
-                        <span style="color:#64748b;font-size:11px">Baris per halaman: <b>5 ▾</b></span>
+                        <span style="color:#64748b;font-size:11px">Baris per halaman: <b>5 <x-icon name="chevron-down"/></b></span>
                         <div class="super-users-pagination">
-                            <button type="button" class="btn-page" onclick="toast('Halaman pertama')">‹</button>
+                            <button type="button" class="btn-page" onclick="toast('Halaman pertama')"><x-icon name="chevron-left"/></button>
                             <button type="button" class="btn-page active">1</button>
                             <button type="button" class="btn-page" onclick="toast('Menuju halaman 2')">2</button>
                             <button type="button" class="btn-page" onclick="toast('Menuju halaman 3')">3</button>
                             <span class="page-dots">...</span>
                             <button type="button" class="btn-page" onclick="toast('Menuju halaman 490')">490</button>
-                            <button type="button" class="btn-page" onclick="toast('Menuju halaman berikutnya')">›</button>
+                            <button type="button" class="btn-page" onclick="toast('Menuju halaman berikutnya')"><x-icon name="chevron-right"/></button>
                         </div>
                     </div>
                 </div>
@@ -492,7 +540,7 @@
                 <div class="privacy-meta-box">
                     <div class="privacy-meta-row" style="margin-bottom:4px">
                         <b>Kredensial &amp; Privasi Terenkripsi</b>
-                        <span class="badge-pdp-valid">🔒 PDP Valid</span>
+                        <span class="badge-pdp-valid"><x-icon name="lock"/> PDP Valid</span>
                     </div>
                     <div class="privacy-meta-row">
                         <span>NIK (Disamarkan):</span>
@@ -526,7 +574,7 @@
                         </div>
                         <span class="override-badge-pill" id="meta-member-limit">
                             <b id="override-limit-val">10 Buku</b>
-                            <span style="font-size:10px;cursor:pointer" onclick="openModal('modal-member-quota-override')">✏️</span>
+                            <span style="font-size:10px;cursor:pointer" onclick="openModal('modal-member-quota-override')"><x-icon name="pencil"/></span>
                         </span>
                     </div>
 
@@ -554,12 +602,15 @@
                 </button>
 
                 <div class="sidebar-action-subrow">
-                    <button type="button" class="btn-sub-freeze" onclick="toast('Status akun pemustaka dibekukan sementara.')">
-                        <span>🔒</span> Bekukan Akun
-                    </button>
-                    <button type="button" class="btn-sub-log" onclick="toast('Membuka log riwayat transaksi &amp; kepatuhan anggota...')">
-                        <span>📜</span> Lihat Audit Log
-                    </button>
+                    <form id="freeze-member-form" action="{{ route('super.member.toggle', $superMembers[0]['nia'] ?? 'INX-2026-07719') }}" method="POST" style="flex:1">
+                        @csrf
+                        <button type="submit" class="btn-sub-freeze" style="width:100%" onclick="return confirm('Ubah status keaktifan / pembekuan akun anggota ini?')">
+                            <span><x-icon name="lock"/></span> Bekukan / Aktifkan
+                        </button>
+                    </form>
+                    <a href="{{ route('dashboard', 'sys') }}" class="btn-sub-log" style="flex:1;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px">
+                        <span><x-icon name="scroll-text"/></span> Lihat Audit Log
+                    </a>
                 </div>
 
             </div>
@@ -628,44 +679,45 @@
             <button type="button" class="super-modal-close" onclick="closeModal('modal-register-master-member')">&times;</button>
         </div>
 
-        <form onsubmit="event.preventDefault(); toast('Data anggota baru berhasil didaftarkan dan kartu digital diterbitkan.'); closeModal('modal-register-master-member');">
+        <form action="{{ route('super.member.register') }}" method="POST">
+            @csrf
             <div class="modal-form-grid">
                 <div class="modal-field modal-form-full">
                     <label>Nama Lengkap Pemustaka</label>
-                    <input type="text" class="modal-input" placeholder="Misal: Prof. Dr. Hendra Gunawan" required>
+                    <input type="text" name="name" class="modal-input" placeholder="Misal: Prof. Dr. Hendra Gunawan" required>
                 </div>
                 <div class="modal-field">
                     <label>Nomor Induk Kependudukan (NIK)</label>
-                    <input type="text" class="modal-input" placeholder="16 Digit NIK KTP" required>
+                    <input type="text" name="nik" class="modal-input" placeholder="16 Digit NIK KTP" required>
                 </div>
                 <div class="modal-field">
                     <label>Nomor Induk Anggota (NIA)</label>
-                    <input type="text" class="modal-input" value="INX-2026-9912" required>
+                    <input type="text" name="nia" class="modal-input" value="INX-2026-{{ rand(1000, 9999) }}" required>
                 </div>
                 <div class="modal-field">
                     <label>Kategori Keanggotaan</label>
-                    <select class="modal-select">
-                        <option>Dosen / Peneliti Utama</option>
-                        <option>Mahasiswa Sarjana (S1)</option>
-                        <option>Mahasiswa Pascasarjana (S2/S3)</option>
-                        <option>Masyarakat Umum / Peneliti Mandiri</option>
+                    <select name="category" class="modal-select">
+                        <option value="Dosen / Peneliti Utama">Dosen / Peneliti Utama</option>
+                        <option value="Mahasiswa Sarjana (S1)">Mahasiswa Sarjana (S1)</option>
+                        <option value="Mahasiswa Pascasarjana (S2/S3)">Mahasiswa Pascasarjana (S2/S3)</option>
+                        <option value="Masyarakat Umum / Peneliti Mandiri">Masyarakat Umum / Peneliti Mandiri</option>
                     </select>
                 </div>
                 <div class="modal-field">
                     <label>Limit Kuota Simultan</label>
-                    <select class="modal-select">
-                        <option>Standar Reguler (3 Eksemplar)</option>
-                        <option>Extended Mahasiswa (5 Eksemplar)</option>
-                        <option>Master Dosen / Riset (10 Eksemplar)</option>
+                    <select name="quota" class="modal-select">
+                        <option value="3">Standar Reguler (3 Eksemplar)</option>
+                        <option value="5">Extended Mahasiswa (5 Eksemplar)</option>
+                        <option value="10" selected>Master Dosen / Riset (10 Eksemplar)</option>
                     </select>
                 </div>
                 <div class="modal-field">
                     <label>Alamat Email SSO / Institusi</label>
-                    <input type="email" class="modal-input" placeholder="nama@kampus.ac.id" required>
+                    <input type="email" name="email" class="modal-input" placeholder="nama@kampus.ac.id" required>
                 </div>
                 <div class="modal-field">
                     <label>Nomor WhatsApp / Ponsel</label>
-                    <input type="text" class="modal-input" placeholder="+62 812-xxxx-xxxx" required>
+                    <input type="text" name="phone" class="modal-input" placeholder="+62 812-xxxx-xxxx" required>
                 </div>
             </div>
 
@@ -690,7 +742,7 @@
 
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:16px;font-size:12px;line-height:1.6">
             <div style="display:flex;align-items:center;gap:8px;font-weight:700;color:#0f172a;margin-bottom:6px">
-                <span style="color:#059669;font-size:15px">🛡️</span>
+                <span style="color:#059669;font-size:15px"><x-icon name="shield-check"/></span>
                 <span>Enkripsi Penyimpanan Kolom Sensitif (Rest Encryption)</span>
             </div>
             <p style="margin:0 0 10px;color:#64748b">
@@ -714,7 +766,7 @@
 
         <div class="super-modal-footer">
             <button type="button" class="btn-member-outline" onclick="closeModal('modal-audit-pdp')">Tutup</button>
-            <button type="button" class="btn-member-primary" onclick="toast('Laporan kepatuhan PDP berhasil diunduh.'); closeModal('modal-audit-pdp');">Unduh Sertifikat Kepatuhan</button>
+            <button type="button" class="btn-member-primary" onclick="window.location.href='{{ route('super.export.members') }}'; closeModal('modal-audit-pdp');">Unduh Sertifikat Kepatuhan</button>
         </div>
     </div>
 </div>
@@ -730,20 +782,22 @@
             <button type="button" class="super-modal-close" onclick="closeModal('modal-member-quota-override')">&times;</button>
         </div>
 
-        <form onsubmit="event.preventDefault(); applyQuotaOverride();">
+        <form action="{{ route('super.member.quota') }}" method="POST">
+            @csrf
+            <input type="hidden" name="nia" id="input-override-nia" value="{{ $superMembers[0]['nia'] ?? 'INX-2026-07719' }}">
             <div class="modal-form-grid">
                 <div class="modal-field modal-form-full">
                     <label>Limit Pinjaman Buku Simultan</label>
-                    <select id="input-override-quota" class="modal-select">
-                        <option value="3 Buku">Standar (3 Buku)</option>
-                        <option value="5 Buku">Extended Mahasiswa (5 Buku)</option>
-                        <option value="10 Buku" selected>Master Peneliti / Dosen (10 Buku)</option>
-                        <option value="15 Buku">VIP / Institusi Mitra (15 Buku)</option>
+                    <select name="quota" id="input-override-quota" class="modal-select">
+                        <option value="3">Standar (3 Buku)</option>
+                        <option value="5">Extended Mahasiswa (5 Buku)</option>
+                        <option value="10" selected>Master Peneliti / Dosen (10 Buku)</option>
+                        <option value="15">VIP / Institusi Mitra (15 Buku)</option>
                     </select>
                 </div>
                 <div class="modal-field modal-form-full">
                     <label>Akses Repositori Naskah Kuno &amp; Arsip Langka</label>
-                    <select id="input-override-repo" class="modal-select">
+                    <select name="repo_access" id="input-override-repo" class="modal-select">
                         <option value="Diizinkan (Full)" selected>Diizinkan Akses Penuh (Full Download &amp; View)</option>
                         <option value="Baca Saja">Baca di Ruang Khusus (View Only)</option>
                         <option value="Tidak Diizinkan">Tidak Diizinkan</option>
@@ -751,7 +805,7 @@
                 </div>
                 <div class="modal-field modal-form-full">
                     <label>Dispensasi Penalti Keterlambatan Sirkulasi</label>
-                    <select id="input-override-fine" class="modal-select">
+                    <select name="dispensation" id="input-override-fine" class="modal-select">
                         <option value="Nonaktif (Standar)" selected>Nonaktif (Denda Normal Sesuai Jadwal)</option>
                         <option value="Aktif (Bebas Denda)">Aktif (Bebas Denda Sirkulasi Selama Masa Riset)</option>
                     </select>
@@ -768,6 +822,18 @@
 
 {{-- Script Interaktivitas Direktori Anggota --}}
 <script>
+    // Buka Modal Quota untuk Anggota Tertentu
+    function openQuotaModalFor(nia, limit, repo, dispense) {
+        document.getElementById('input-override-nia').value = nia;
+        if (limit) {
+            const num = parseInt(limit) || 3;
+            document.getElementById('input-override-quota').value = num;
+        }
+        if (repo) document.getElementById('input-override-repo').value = repo;
+        if (dispense) document.getElementById('input-override-fine').value = dispense;
+        openModal('modal-member-quota-override');
+    }
+
     // Filter Pencarian & Dropdown
     function filterSuperMembersTable() {
         const query = (document.getElementById('member-search-input').value || '').toLowerCase().trim();
@@ -847,45 +913,19 @@
         if (limitVal) limitVal.textContent = limit;
         if (repoVal) repoVal.textContent = repo;
         if (dispenseVal) dispenseVal.textContent = dispense;
-    }
 
-    // Terapkan override dari modal
-    function applyQuotaOverride() {
-        const quota = document.getElementById('input-override-quota').value;
-        const repo = document.getElementById('input-override-repo').value;
-        const fine = document.getElementById('input-override-fine').value;
+        const overrideNia = document.getElementById('input-override-nia');
+        if (overrideNia) overrideNia.value = nia;
 
-        const limitVal = document.getElementById('override-limit-val');
-        const repoVal = document.getElementById('meta-member-repo');
-        const dispenseVal = document.getElementById('meta-member-dispense');
-
-        if (limitVal) limitVal.textContent = quota;
-        if (repoVal) repoVal.textContent = repo;
-        if (dispenseVal) dispenseVal.textContent = fine;
-
-        closeModal('modal-member-quota-override');
-        toast('Kebijakan hak kuota anggota berhasil diperbarui.');
+        const freezeForm = document.getElementById('freeze-member-form');
+        if (freezeForm) {
+            freezeForm.action = '{{ url("super/members") }}/' + encodeURIComponent(nia) + '/toggle';
+        }
     }
 
     // Ekspor CSV
     function exportSuperMembersCsv() {
-        const rows = [
-            ['Nama', 'NIA', 'NIK', 'Kategori', 'Batas Kuota', 'Status Kepatuhan', 'Email', 'No Telepon'],
-            ['Dr. Siti Rahmawati, M.Sc.', 'INX-2026-07719', '3174092400000003', 'Dosen / Peneliti', '10 Buku', 'Aktif Terverifikasi', 'siti.rahmawati@ui.ac.id', '+628129900891'],
-            ['Herdman Pratama', 'INX-2026-08912', '3273100500000001', 'Umum / Reguler', '3 Buku', 'Aktif', 'herdman.pratama@gmail.com', '+628138800102'],
-            ['Kevin Wijaya', 'MBR-2026-04321', '3171011800000007', 'Mahasiswa UI', '3 Buku', 'Perlu Validasi KTM', 'kevin.w@campus.ac.id', '+628564400992'],
-            ['Ahmad Fauzi', 'INX-2026-04118', '3578012900000004', 'Mahasiswa S1 TI', 'Terkunci Denda', 'Freeze Sirkulasi', 'ahmad.fauzi@student.ac.id', '+628192200771'],
-            ['Dimas Arya', 'INX-2026-07734', '3175020100000002', 'Anggota Umum', '3 Buku', 'Aktif', 'dimas.arya@techmail.com', '+628781100332']
-        ];
-        let csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", "inovexa_direktori_anggota_super.csv");
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        toast('Mengunduh berkas CSV direktori anggota...');
+        window.location.href = "{{ route('super.export.members') }}";
     }
 </script>
 
@@ -895,6 +935,11 @@
     ADMIN SIRKULASI: KELOLA DATA ANGGOTA PERPUSTAKAAN (EXISTING PANEL)
     ========================================================================
 --}}
+@php
+    $pendingImport = session('members_import');
+    $importResult = session('members_import_result');
+@endphp
+
 <div class="member-management-page" style="display:grid;grid-template-columns:1fr 340px;gap:20px;max-width:1450px;margin:0 auto">
     <div class="member-management-main" style="min-width:0">
         <!-- Top Title & Buttons -->
@@ -908,9 +953,9 @@
                 <p style="font-size:11.5px;color:var(--m);margin:4px 0 0">Pusat kendali basis data anggota terpadu. Verifikasi berkas KTM/KTP, pantau batas kuota peminjaman, perpanjangan smart card, serta audit kepatuhan sirkulasi pemustaka secara real-time.</p>
             </div>
             <div style="display:flex;gap:8px">
-                <button class="btn-interactive" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer">🖨️ Cetak Kartu Massal</button>
-                <button class="btn-interactive" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer">📥 Import CSV/Excel</button>
-                <button class="btn-interactive" style="background:#153223;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer">+ Tambah Anggota Baru</button>
+                <button type="button" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer"><x-icon name="printer"/> Cetak Kartu Massal</button>
+                <button type="button" onclick="openModal('member-import-modal')" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><x-icon name="download"/> Import CSV/Excel</button>
+                <button type="button" style="background:#153223;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .2s ease;cursor:pointer">+ Tambah Anggota Baru</button>
             </div>
         </div>
 
@@ -933,14 +978,14 @@
             <div style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:14px;position:relative">
                 <span style="font-size:10px;color:var(--m);font-weight:700;display:block;margin-bottom:6px">VERIFIKASI KTM / BERKAS</span>
                 <div style="font-size:22px;font-weight:800;color:var(--t)">14 <span style="font-size:11px;font-weight:normal;color:var(--m)">Orang</span></div>
-                <span style="font-size:10px;color:#d97706;font-weight:600;background:#fef3c7;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px">⚠️ Butuh validasi loket hari ini</span>
+                <span style="font-size:10px;color:#d97706;font-weight:600;background:#fef3c7;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px"><x-icon name="triangle-alert"/> Butuh validasi loket hari ini</span>
                 <span class="member-management-stat-icon" style="color:#c76b00;background:#fff4df"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-7 6h8m-8 4h8m-8 4h5"/></svg></span>
             </div>
 
             <div style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:14px;position:relative">
                 <span style="font-size:10px;color:var(--m);font-weight:700;display:block;margin-bottom:6px">MASA BERLAKU HABIS</span>
                 <div style="font-size:22px;font-weight:800;color:var(--t)">24 <span style="font-size:11px;font-weight:normal;color:var(--m)">Orang</span></div>
-                <span style="font-size:10px;color:#dc2626;font-weight:600;background:#fee2e2;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px">⚡ Perlu perpanjangan masa aktif</span>
+                <span style="font-size:10px;color:#dc2626;font-weight:600;background:#fee2e2;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px"><x-icon name="zap"/> Perlu perpanjangan masa aktif</span>
                 <span class="member-management-stat-icon" style="color:#dc2626;background:#fff0f0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 3v4m-2-2h4"/></svg></span>
             </div>
         </div>
@@ -948,7 +993,7 @@
         <!-- Search & Filters -->
         <div class="member-management-toolbar" style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center">
             <div style="flex:1;position:relative">
-                <span style="position:absolute;left:12px;top:9px;color:var(--m);font-size:12px">🔍</span>
+                <span style="position:absolute;left:12px;top:9px;color:var(--m);font-size:12px"><x-icon name="search"/></span>
                 <input type="text" placeholder="Cari NIA (INX-...), nama lengkap, NIK..." style="width:100%;padding:8px 30px 8px 34px;border:1px solid var(--ln);border-radius:6px;font-size:12px">
                 <span style="position:absolute;right:10px;top:8px;background:#f3f4f6;color:var(--m);font-size:10px;padding:2px 5px;border-radius:4px">ESC</span>
             </div>
@@ -958,8 +1003,8 @@
             <select style="padding:8px 12px;border:1px solid var(--ln);border-radius:6px;font-size:12px;background:#fff">
                 <option>Paling Baru Terdaftar</option>
             </select>
-            <button style="background:#fff;border:1px solid #a855f7;box-shadow:0 0 0 3px rgba(168,85,247,0.15);padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;color:#1e293b;display:inline-flex;align-items:center;gap:6px;"><span style="color:#a855f7;font-size:14px;">⚙️</span> Filter Lanjutan</button>
-            <button style="background:#fff;border:1px solid var(--ln);padding:8px 10px;border-radius:6px;font-size:12px;cursor:pointer">📥</button>
+            <button style="background:#fff;border:1px solid #a855f7;box-shadow:0 0 0 3px rgba(168,85,247,0.15);padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;color:#1e293b;display:inline-flex;align-items:center;gap:6px"><x-icon name="settings"/> Filter Lanjutan</button>
+            <button style="background:#fff;border:1px solid var(--ln);padding:8px 10px;border-radius:6px;font-size:12px;cursor:pointer"><x-icon name="download"/></button>
         </div>
 
         <!-- Sub Tabs & Info -->
@@ -1055,11 +1100,181 @@
             </div>
         </div>
 
-        <button style="width:100%;background:#e5e7eb;color:var(--t);border:none;padding:10px;border-radius:8px;font-size:12px;font-weight:700;margin-bottom:10px;cursor:pointer">💬 Kirim Pengingat WhatsApp</button>
+        <button style="width:100%;background:#e5e7eb;color:var(--t);border:none;padding:10px;border-radius:8px;font-size:12px;font-weight:700;margin-bottom:10px;cursor:pointer"><x-icon name="message-circle"/> Kirim Pengingat WhatsApp</button>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <button style="background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer">⏱️ Perpanjang 1 Thn</button>
-            <button style="background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer">🖨️ Cetak Smartcard</button>
+            <button style="background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer"><x-icon name="clock"/> Perpanjang 1 Thn</button>
+            <button style="background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer"><x-icon name="printer"/> Cetak Smartcard</button>
         </div>
     </div>
 </div>
+
+{{-- Modal impor anggota: unggah → validasi pratinjau → simpan baris valid. --}}
+<div class="super-modal-overlay member-import-modal" id="member-import-modal" role="dialog" aria-modal="true" aria-labelledby="member-import-title" onclick="if(event.target === this) closeModal('member-import-modal')">
+    <div class="super-modal-content super-modal-lg">
+        <div class="super-modal-header">
+            <div>
+                <h3 class="super-modal-title" id="member-import-title"><x-icon name="upload"/> Import Data Anggota</h3>
+                <p class="super-modal-sub">Unggah CSV atau Excel (.xlsx), periksa hasil validasi, lalu simpan anggota yang valid.</p>
+            </div>
+            <button type="button" class="super-modal-close" aria-label="Tutup" onclick="closeModal('member-import-modal')">&times;</button>
+        </div>
+
+        @if(session('import_error'))
+            <div class="member-import-alert member-import-alert-error" role="alert"><x-icon name="triangle-alert"/> {{ session('import_error') }}</div>
+        @endif
+
+        @if(! $pendingImport)
+            <form method="POST" action="{{ route('members.import.preview') }}" enctype="multipart/form-data" id="member-import-upload-form">
+                @csrf
+                <label for="member-import-file" class="member-import-dropzone" id="member-import-dropzone">
+                    <x-icon name="upload" size="28"/>
+                    <strong>Pilih atau tarik berkas ke sini</strong>
+                    <span>Format didukung: CSV dan Excel (.xlsx) · Maksimal 5 MB · Maksimal 500 baris data</span>
+                    <span class="member-import-file-name" id="member-import-file-name">Belum ada berkas dipilih</span>
+                    <input id="member-import-file" name="file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+                </label>
+                @error('file')
+                    <p class="member-import-field-error">{{ $message }}</p>
+                @enderror
+
+                <div class="member-import-template-note">
+                    <x-icon name="file-text"/>
+                    <span>Kolom wajib: <b>nama</b> dan <b>nik</b>. Kolom opsional: email, telepon, kategori, alamat.</span>
+                    <a href="{{ route('members.import.template') }}">Unduh templat CSV</a>
+                </div>
+
+                <div class="super-modal-footer">
+                    <button type="button" class="btn-member-outline" onclick="closeModal('member-import-modal')">Batal</button>
+                    <button type="submit" class="btn-member-primary"><x-icon name="search"/> Validasi &amp; Pratinjau</button>
+                </div>
+            </form>
+        @else
+            @php($summary = $pendingImport['summary'])
+            <div class="member-import-file-header">
+                <div><x-icon name="file-text"/><span><b>{{ $pendingImport['filename'] }}</b><small>{{ $summary['total'] }} baris data dibaca</small></span></div>
+                <form method="POST" action="{{ route('members.import.cancel') }}">@csrf<button class="member-import-link-button" type="submit">Ganti berkas</button></form>
+            </div>
+
+            @if(! empty($pendingImport['truncated']))
+                <div class="member-import-alert member-import-alert-warning"><x-icon name="triangle-alert"/> Berkas berisi lebih dari 500 baris. Hanya 500 baris pertama yang ditampilkan dan dapat diimpor.</div>
+            @endif
+
+            <div class="member-import-summary" aria-label="Ringkasan validasi impor">
+                <div><strong>{{ $summary['total'] }}</strong><span>Total Dibaca</span></div>
+                <div class="is-valid"><strong>{{ $summary['valid'] }}</strong><span>Siap Diimpor</span></div>
+                <div class="is-duplicate"><strong>{{ $summary['duplicate'] }}</strong><span>Duplikat</span></div>
+                <div class="is-invalid"><strong>{{ $summary['invalid'] }}</strong><span>Perlu Diperbaiki</span></div>
+            </div>
+
+            <form method="POST" action="{{ route('members.import.store') }}" id="member-import-confirm-form">
+                @csrf
+                <div class="member-import-preview-header">
+                    <span>Centang anggota yang ingin disimpan</span>
+                    <label><input type="checkbox" id="member-import-select-all" checked> Pilih semua yang valid</label>
+                </div>
+                <div class="member-import-preview-table-wrap">
+                    <table class="member-import-preview-table">
+                        <thead><tr><th>Pilih</th><th>Baris</th><th>Nama</th><th>NIK</th><th>Kontak &amp; Kategori</th><th>Status Validasi</th></tr></thead>
+                        <tbody>
+                            @foreach($pendingImport['rows'] as $index => $row)
+                                @php($isValid = $row['status'] === 'valid')
+                                <tr class="member-import-row-{{ $row['status'] }}">
+                                    <td>
+                                        @if($isValid)
+                                            <input class="member-import-row-check" type="checkbox" name="rows[]" value="{{ $index }}" checked aria-label="Pilih baris {{ $row['line'] }}">
+                                        @else
+                                            <span class="member-import-unavailable">—</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ $row['line'] }}</td>
+                                    <td><b>{{ $row['data']['name'] ?: '—' }}</b></td>
+                                    <td>{{ $row['data']['nik'] ?: '—' }}</td>
+                                    <td><span>{{ $row['data']['email'] ?: 'Tanpa email' }}</span><small>{{ $row['data']['phone'] ?: 'Tanpa telepon' }} · {{ $row['data']['category'] }}</small></td>
+                                    <td>
+                                        <span class="member-import-status member-import-status-{{ $row['status'] }}">
+                                            @if($row['status'] === 'valid') <x-icon name="circle-check"/> Siap diimpor
+                                            @elseif($row['status'] === 'duplicate') <x-icon name="refresh"/> Duplikat
+                                            @else <x-icon name="triangle-alert"/> Tidak valid
+                                            @endif
+                                        </span>
+                                        <small>{{ implode(' · ', $row['notes']) }}</small>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @error('rows')
+                    <p class="member-import-field-error">{{ $message }}</p>
+                @enderror
+
+                <div class="super-modal-footer member-import-confirm-footer">
+                    <a href="{{ route('members.import.errors') }}" class="btn-member-outline"><x-icon name="download"/> Unduh Laporan Galat</a>
+                    <div>
+                        <button type="button" class="btn-member-outline" onclick="closeModal('member-import-modal')">Simpan Nanti</button>
+                        <button type="submit" class="btn-member-primary" {{ $summary['valid'] === 0 ? 'disabled' : '' }}><x-icon name="check"/> Simpan <span id="member-import-selected-count">{{ $summary['valid'] }}</span> Anggota</button>
+                    </div>
+                </div>
+            </form>
+        @endif
+    </div>
+</div>
+
+@if($importResult)
+<div class="super-modal-overlay member-import-modal" id="member-import-result-modal" role="dialog" aria-modal="true" aria-labelledby="member-import-result-title" onclick="if(event.target === this) closeModal('member-import-result-modal')">
+    <div class="super-modal-content">
+        <div class="member-import-result-icon"><x-icon name="circle-check" size="34"/></div>
+        <h3 class="super-modal-title" id="member-import-result-title">Impor Berhasil Diselesaikan</h3>
+        <p class="super-modal-sub">{{ $importResult['imported'] }} anggota dari <b>{{ $importResult['filename'] }}</b> telah ditambahkan ke direktori dan bisa langsung digunakan untuk login.</p>
+        @if($importResult['skipped'] > 0)
+            <div class="member-import-alert member-import-alert-warning"><x-icon name="triangle-alert"/> {{ $importResult['skipped'] }} data dilewati karena NIK sudah terdaftar saat proses penyimpanan.</div>
+        @endif
+        <div class="member-import-created-list">
+            @foreach(array_slice($importResult['members'], 0, 5) as $member)
+                <div><span>{{ $member['name'] }}</span><b>{{ $member['id'] }}</b></div>
+            @endforeach
+            @if(count($importResult['members']) > 5)
+                <small>dan {{ count($importResult['members']) - 5 }} anggota lainnya.</small>
+            @endif
+        </div>
+        <div class="super-modal-footer"><button type="button" class="btn-member-primary" onclick="closeModal('member-import-result-modal')">Selesai</button></div>
+    </div>
+</div>
+@endif
+
+<script>
+    (function () {
+        const importModal = document.getElementById('member-import-modal');
+        const shouldOpenImport = @json((bool) $pendingImport || session('import_error') || $errors->has('file') || $errors->has('rows'));
+        if (shouldOpenImport && importModal) {
+            window.addEventListener('DOMContentLoaded', () => openModal('member-import-modal'), { once: true });
+        }
+
+        const resultModal = document.getElementById('member-import-result-modal');
+        if (resultModal) {
+            window.addEventListener('DOMContentLoaded', () => openModal('member-import-result-modal'), { once: true });
+        }
+
+        const input = document.getElementById('member-import-file');
+        const fileName = document.getElementById('member-import-file-name');
+        const dropzone = document.getElementById('member-import-dropzone');
+        if (input && fileName) {
+            input.addEventListener('change', () => { fileName.textContent = input.files[0] ? input.files[0].name : 'Belum ada berkas dipilih'; });
+            ['dragenter', 'dragover'].forEach(eventName => dropzone.addEventListener(eventName, event => { event.preventDefault(); dropzone.classList.add('is-dragging'); }));
+            ['dragleave', 'drop'].forEach(eventName => dropzone.addEventListener(eventName, event => { event.preventDefault(); dropzone.classList.remove('is-dragging'); }));
+            dropzone.addEventListener('drop', event => { if (event.dataTransfer.files.length) { input.files = event.dataTransfer.files; input.dispatchEvent(new Event('change')); } });
+        }
+
+        const selectAll = document.getElementById('member-import-select-all');
+        const rowChecks = document.querySelectorAll('.member-import-row-check');
+        const count = document.getElementById('member-import-selected-count');
+        const updateCount = () => {
+            const selected = [...rowChecks].filter(check => check.checked).length;
+            if (count) count.textContent = selected;
+            if (selectAll) selectAll.checked = selected === rowChecks.length && selected > 0;
+        };
+        if (selectAll) selectAll.addEventListener('change', () => { rowChecks.forEach(check => { check.checked = selectAll.checked; }); updateCount(); });
+        rowChecks.forEach(check => check.addEventListener('change', updateCount));
+    }());
+</script>
 @endif

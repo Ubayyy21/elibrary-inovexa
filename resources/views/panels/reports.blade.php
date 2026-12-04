@@ -1,3 +1,9 @@
+@php
+    $letterhead = $lib->reportLetterhead ?? [];
+    $schedules = $lib->reportSchedules ?? [];
+    $customReports = $lib->customReports ?? [];
+@endphp
+
 <div style="display:grid;grid-template-columns:1fr 340px;gap:14px;max-width:1450px;margin:0 auto;font-size:11.5px">
     <div style="min-width:0">
         <!-- Top Title & Buttons -->
@@ -10,9 +16,9 @@
                 <p style="font-size:10.5px;color:var(--m);margin:2px 0 0">Pusat generasi dokumen laporan sirkulasi harian/bulanan, rekapitulasi denda &amp; kas keuangan, inventaris koleksi buku, statistik kunjungan pemustaka, serta audit berkas siap cetak (PDF/Excel) berstandar ISO Perpustakaan.</p>
             </div>
             <div style="display:flex;gap:6px">
-                <button style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:5px 10px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer">🖨️ Konfigurasi Kop &amp; Tanda Tangan</button>
-                <button style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:5px 10px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer">📅 Jadwalkan Laporan Otomatis</button>
-                <button style="background:#153223;color:#fff;border:none;padding:5px 12px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer">+ Buat Laporan Kustom</button>
+                <button type="button" onclick="openModal('report-letterhead-modal')" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:5px 10px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer"><x-icon name="printer"/> Konfigurasi Kop &amp; Tanda Tangan</button>
+                <button type="button" onclick="openModal('report-schedule-modal')" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:5px 10px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer"><x-icon name="calendar"/> Jadwalkan Laporan Otomatis</button>
+                <button type="button" onclick="openModal('report-custom-modal')" style="background:#153223;color:#fff;border:none;padding:5px 12px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer">+ Buat Laporan Kustom</button>
             </div>
         </div>
 
@@ -21,43 +27,81 @@
             <div style="background:#fff;border:1px solid var(--ln);border-radius:8px;padding:10px;position:relative">
                 <span style="font-size:9px;color:var(--m);font-weight:700;display:block;margin-bottom:4px">TOTAL SIRKULASI (OKT 2026)</span>
                 <div style="font-size:18px;font-weight:800;color:var(--t)">8.420</div>
-                <span style="font-size:9px;color:#059669;font-weight:600;background:#ecfdf5;padding:1px 5px;border-radius:4px;display:inline-block;margin-top:4px">▲ +14% • 5.120 Pinjam • 3.300 Kembali</span>
-                <span style="position:absolute;right:10px;top:10px;font-size:13px">🔄</span>
+                <span style="font-size:9px;color:#059669;font-weight:600;background:#ecfdf5;padding:1px 5px;border-radius:4px;display:inline-block;margin-top:4px"><x-icon name="trending-up"/> +14% • 5.120 Pinjam • 3.300 Kembali</span>
+                <span style="position:absolute;right:10px;top:10px;font-size:13px"><x-icon name="refresh"/></span>
             </div>
 
             <div style="background:#fff;border:1px solid var(--ln);border-radius:8px;padding:10px;position:relative">
                 <span style="font-size:9px;color:var(--m);font-weight:700;display:block;margin-bottom:4px">PENERIMAAN KAS &amp; DENDA</span>
                 <div style="font-size:18px;font-weight:800;color:var(--t)">Rp 14.850.000</div>
                 <span style="font-size:9px;color:#059669;font-weight:600;background:#ecfdf5;padding:1px 5px;border-radius:4px;display:inline-block;margin-top:4px">● 100% Rekonsiliasi Kas Daerah Kilir</span>
-                <span style="position:absolute;right:10px;top:10px;font-size:13px">📋</span>
+                <span style="position:absolute;right:10px;top:10px;font-size:13px"><x-icon name="clipboard-list"/></span>
             </div>
 
             <div style="background:#fff;border:1px solid var(--ln);border-radius:8px;padding:10px;position:relative">
                 <span style="font-size:9px;color:var(--m);font-weight:700;display:block;margin-bottom:4px">PERTUMBUHAN INVENTARIS</span>
                 <div style="font-size:18px;font-weight:800;color:var(--t)">+342 Eksemplar</div>
                 <span style="font-size:9px;color:var(--m);font-weight:600;display:inline-block;margin-top:4px">Total 38.820 eksemplar terindeks aktif</span>
-                <span style="position:absolute;right:10px;top:10px;font-size:13px">📚</span>
+                <span style="position:absolute;right:10px;top:10px;font-size:13px"><x-icon name="library"/></span>
             </div>
 
             <div style="background:#fff;border:1px solid var(--ln);border-radius:8px;padding:10px;position:relative">
                 <span style="font-size:9px;color:var(--m);font-weight:700;display:block;margin-bottom:4px">KUNJUNGAN &amp; LAYANAN</span>
                 <div style="font-size:18px;font-weight:800;color:var(--t)">18.940 Pemustaka</div>
                 <span style="font-size:9px;color:#059669;font-weight:600;background:#ecfdf5;padding:1px 5px;border-radius:4px;display:inline-block;margin-top:4px">98.4% sirkulasi tepat waktu</span>
-                <span style="position:absolute;right:10px;top:10px;font-size:13px">👥</span>
+                <span style="position:absolute;right:10px;top:10px;font-size:13px"><x-icon name="users"/></span>
             </div>
         </div>
+
+        @if(session('report_error'))
+            <div class="report-console-alert report-console-alert-error"><x-icon name="triangle-alert"/> {{ session('report_error') }}</div>
+        @endif
+        @if($errors->any())
+            <div class="report-console-alert report-console-alert-error"><x-icon name="triangle-alert"/> {{ $errors->first() }}</div>
+        @endif
+
+        @if($schedules || $customReports)
+            <div class="report-console-panel">
+                @if($schedules)
+                    <div class="report-console-block">
+                        <b><x-icon name="calendar"/> Jadwal Laporan Otomatis</b>
+                        <div class="report-console-list">
+                            @foreach($schedules as $index => $schedule)
+                                <div class="report-console-item">
+                                    <span><b>{{ $schedule['report'] }}</b><small>{{ $schedule['frequency'] }} · {{ $schedule['delivery_time'] }} WIB · {{ $schedule['channel'] }} → {{ $schedule['destination'] }}</small></span>
+                                    <form method="POST" action="{{ route('reports.schedule.destroy', $index) }}">@csrf @method('DELETE')<button type="submit" class="report-console-remove" aria-label="Hapus jadwal {{ $schedule['report'] }}">Hapus</button></form>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+                @if($customReports)
+                    <div class="report-console-block">
+                        <b><x-icon name="file-text"/> Laporan Kustom Dibuat</b>
+                        <div class="report-console-list">
+                            @foreach($customReports as $report)
+                                <div class="report-console-item">
+                                    <span><b>{{ $report['title'] }}</b><small>{{ $report['source'] }} · {{ $report['period'] }} · {{ implode(' / ', $report['formats']) }} · {{ $report['author'] }}</small></span>
+                                    <button type="button" class="report-console-remove" onclick="printReportDocument(@json($report['title']))">Cetak</button>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            </div>
+        @endif
 
         <!-- Search & Filters -->
         <div style="background:#fff;border:1px solid var(--ln);border-radius:8px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center">
             <div style="flex:1;position:relative">
-                <span style="position:absolute;left:10px;top:7px;color:var(--m);font-size:11px">🔍</span>
+                <span style="position:absolute;left:10px;top:7px;color:var(--m);font-size:11px"><x-icon name="search"/></span>
                 <input type="text" placeholder="Cari data anggota, ISBN buku, barcode transaksi..." style="width:100%;padding:6px 10px 6px 30px;border:1px solid var(--ln);border-radius:6px;font-size:11px">
             </div>
             <select style="padding:6px 10px;border:1px solid var(--ln);border-radius:6px;font-size:11px;background:#fff">
-                <option>📅 Bulan Ini: Oktober 2026</option>
+                <option><x-icon name="calendar"/> Bulan Ini: Oktober 2026</option>
             </select>
             <select style="padding:6px 10px;border:1px solid var(--ln);border-radius:6px;font-size:11px;background:#fff">
-                <option>📥 Semua Format</option>
+                <option><x-icon name="download"/> Semua Format</option>
             </select>
             <button style="background:#153223;color:#fff;border:none;padding:7px 14px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">Terapkan Filter</button>
         </div>
@@ -97,7 +141,7 @@
                     <tr style="border-bottom:1px solid var(--ln);background:#f0fdf4">
                         <td style="padding:10px"><input type="checkbox" checked style="accent-color:#059669"></td>
                         <td style="padding:10px;display:flex;gap:8px;align-items:flex-start">
-                            <span style="font-size:15px">📄</span>
+                            <span style="font-size:15px"><x-icon name="file"/></span>
                             <div>
                                 <b style="color:var(--t);font-size:11.5px">Laporan Rekapitulasi Sirkulasi &amp; Peminjaman Bulanan</b><br>
                                 <small style="color:var(--m);font-size:10px">Dihasilkan oleh: Budi Santoso (Admin Pegawai) &bull; 24 Okt 2026, 08:30 WIB</small>
@@ -120,7 +164,7 @@
                     <tr style="border-bottom:1px solid var(--ln)">
                         <td style="padding:10px"><input type="checkbox"></td>
                         <td style="padding:10px;display:flex;gap:8px;align-items:flex-start">
-                            <span style="font-size:15px">📊</span>
+                            <span style="font-size:15px"><x-icon name="charts"/></span>
                             <div>
                                 <b style="color:var(--t);font-size:11.5px">Laporan Penerimaan Denda &amp; Rekonsiliasi Kas Loket</b><br>
                                 <small style="color:var(--m);font-size:10px">Dihasilkan oleh: Kasir Shift #02 &bull; 24 Okt 2026, 07:15 WIB</small>
@@ -143,7 +187,7 @@
                     <tr style="border-bottom:1px solid var(--ln)">
                         <td style="padding:10px"><input type="checkbox"></td>
                         <td style="padding:10px;display:flex;gap:8px;align-items:flex-start">
-                            <span style="font-size:15px">📚</span>
+                            <span style="font-size:15px"><x-icon name="library"/></span>
                             <div>
                                 <b style="color:var(--t);font-size:11.5px">Buku Induk &amp; Berita Acara Inventaris Koleksi Fisik &amp; E-Book</b><br>
                                 <small style="color:var(--m);font-size:10px">Dihasilkan oleh: Bagian Akusisi Bahan Pustaka &bull; 20 Okt 2026</small>
@@ -165,7 +209,7 @@
                     <tr style="border-bottom:1px solid var(--ln)">
                         <td style="padding:10px"><input type="checkbox"></td>
                         <td style="padding:10px;display:flex;gap:8px;align-items:flex-start">
-                            <span style="font-size:15px">⚠️</span>
+                            <span style="font-size:15px"><x-icon name="triangle-alert"/></span>
                             <div>
                                 <b style="color:var(--t);font-size:11.5px">Laporan Kepatuhan Anggota &amp; Pemustaka Kena Sanksi/Denda</b><br>
                                 <small style="color:var(--m);font-size:10px">Dihasilkan oleh: Pengawas Sirkulasi &bull; 22 Okt 2026</small>
@@ -188,7 +232,7 @@
                     <tr style="border-bottom:1px solid var(--ln)">
                         <td style="padding:10px"><input type="checkbox"></td>
                         <td style="padding:10px;display:flex;gap:8px;align-items:flex-start">
-                            <span style="font-size:15px">📋</span>
+                            <span style="font-size:15px"><x-icon name="clipboard-list"/></span>
                             <div>
                                 <b style="color:var(--t);font-size:11.5px">Statistik Kunjungan Pemustaka &amp; Utilisasi Smart Locker</b><br>
                                 <small style="color:var(--m);font-size:10px">Dihasilkan oleh: Sistem Otomatisasi IoT &bull; 23 Okt 2026</small>
@@ -315,9 +359,126 @@
                 </div>
             </div>
 
-            <button style="width:100%;background:#000;color:#fff;border:none;padding:9px;border-radius:6px;font-size:11.5px;font-weight:700;margin-bottom:6px;cursor:pointer">🖨️ Cetak Dokumen Sekarang<br><span style="font-size:9px;font-weight:normal;opacity:0.8">(Ctrl+P)</span></button>
-            <button style="width:100%;background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px;border-radius:6px;font-size:11px;font-weight:600;margin-bottom:4px;cursor:pointer">📥 Unduh PDF Berstempel Digital</button>
-            <button style="width:100%;background:none;border:none;color:var(--t);padding:3px;font-size:11px;font-weight:600;cursor:pointer;text-align:center">🔗 Kirim Tautan Validasi ke Pimpinan</button>
+            <button type="button" onclick="printReportDocument('Rekapitulasi Sirkulasi & Keuangan')" style="width:100%;background:#000;color:#fff;border:none;padding:9px;border-radius:6px;font-size:11.5px;font-weight:700;margin-bottom:6px;cursor:pointer"><x-icon name="printer"/> Cetak Dokumen Sekarang<br><span style="font-size:9px;font-weight:normal;opacity:0.8">(Ctrl+P)</span></button>
+            <button type="button" onclick="printReportDocument('Rekapitulasi Sirkulasi & Keuangan')" style="width:100%;background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px;border-radius:6px;font-size:11px;font-weight:600;margin-bottom:4px;cursor:pointer"><x-icon name="download"/> Unduh PDF Berstempel Digital</button>
+            <button type="button" onclick="shareReportLink()" style="width:100%;background:none;border:none;color:var(--t);padding:3px;font-size:11px;font-weight:600;cursor:pointer;text-align:center"><x-icon name="link"/> Kirim Tautan Validasi ke Pimpinan</button>
         </div>
     </div>
 </div>
+
+<div class="super-modal-overlay" id="report-letterhead-modal" role="dialog" aria-modal="true" aria-labelledby="report-letterhead-title" onclick="if(event.target === this) closeModal('report-letterhead-modal')">
+    <div class="super-modal-content">
+        <div class="super-modal-header"><div><h3 class="super-modal-title" id="report-letterhead-title">Konfigurasi Kop &amp; Tanda Tangan</h3><p class="super-modal-sub">Identitas instansi ini dipakai pada seluruh dokumen laporan yang dicetak.</p></div><button type="button" class="super-modal-close" aria-label="Tutup" onclick="closeModal('report-letterhead-modal')">&times;</button></div>
+        <form action="{{ route('reports.letterhead') }}" method="POST">
+            @csrf
+            <div class="modal-form-grid">
+                <div class="modal-field modal-form-full"><label>Nama Instansi</label><input name="instansi" class="modal-input" maxlength="120" required value="{{ $letterhead['instansi'] ?? 'DINAS PERPUSTAKAAN & KEARSIPAN' }}"></div>
+                <div class="modal-field modal-form-full"><label>Unit / UPT</label><input name="unit" class="modal-input" maxlength="120" required value="{{ $letterhead['unit'] ?? 'UPT Perpustakaan Umum Inovexa Teknologi' }}"></div>
+                <div class="modal-field modal-form-full"><label>Alamat &amp; Telepon</label><input name="alamat" class="modal-input" maxlength="200" required value="{{ $letterhead['alamat'] ?? 'Jl. Pemuda No. 278, Semarang • Telp. (024) 3549878' }}"></div>
+                <div class="modal-field"><label>Nama Pejabat Penanda Tangan</label><input name="pejabat" class="modal-input" maxlength="80" required value="{{ $letterhead['pejabat'] ?? 'Budi Santoso' }}"></div>
+                <div class="modal-field"><label>NIP / ID Pegawai</label><input name="nip" class="modal-input" maxlength="40" required value="{{ $letterhead['nip'] ?? '19850712-201001' }}"></div>
+                <div class="modal-field modal-form-full">
+                    <label>Elemen Dokumen</label>
+                    <div class="report-console-checks">
+                        <label><input type="checkbox" name="qrcode" value="1" @checked($letterhead['qrcode'] ?? true)> Barcode / QR validasi digital</label>
+                        <label><input type="checkbox" name="stempel" value="1" @checked($letterhead['stempel'] ?? true)> Stempel basah &amp; kop instansi</label>
+                        <label><input type="checkbox" name="pengesahan" value="1" @checked($letterhead['pengesahan'] ?? false)> Lembar pengesahan kepala dinas</label>
+                    </div>
+                </div>
+            </div>
+            <div class="super-modal-footer"><button type="button" class="btn-member-outline" onclick="closeModal('report-letterhead-modal')">Batal</button><button class="btn-member-primary" type="submit"><x-icon name="check"/> Simpan Konfigurasi</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="super-modal-overlay" id="report-schedule-modal" role="dialog" aria-modal="true" aria-labelledby="report-schedule-title" onclick="if(event.target === this) closeModal('report-schedule-modal')">
+    <div class="super-modal-content">
+        <div class="super-modal-header"><div><h3 class="super-modal-title" id="report-schedule-title">Jadwalkan Laporan Otomatis</h3><p class="super-modal-sub">Sistem akan membuat dan mengirim laporan sesuai jadwal yang ditentukan.</p></div><button type="button" class="super-modal-close" aria-label="Tutup" onclick="closeModal('report-schedule-modal')">&times;</button></div>
+        <form action="{{ route('reports.schedule.store') }}" method="POST">
+            @csrf
+            <div class="modal-form-grid">
+                <div class="modal-field modal-form-full"><label>Jenis Laporan</label>
+                    <select name="report" class="modal-select" required>
+                        <option>Rekapitulasi Sirkulasi &amp; Peminjaman</option>
+                        <option>Penerimaan Denda &amp; Rekonsiliasi Kas</option>
+                        <option>Buku Induk &amp; Inventaris Koleksi</option>
+                        <option>Kepatuhan Anggota &amp; Sanksi</option>
+                        <option>Statistik Kunjungan Pemustaka</option>
+                    </select>
+                </div>
+                <div class="modal-field"><label>Frekuensi</label><select name="frequency" class="modal-select"><option>Harian</option><option>Mingguan</option><option selected>Bulanan</option><option>Trimester</option></select></div>
+                <div class="modal-field"><label>Jam Kirim</label><input name="delivery_time" class="modal-input" type="time" value="08:00" required></div>
+                <div class="modal-field"><label>Kanal Pengiriman</label><select name="channel" class="modal-select"><option>Email</option><option>WhatsApp</option><option>Simpan ke Arsip Digital</option></select></div>
+                <div class="modal-field"><label>Tujuan</label><input name="destination" class="modal-input" maxlength="120" required placeholder="email@dinas.go.id"></div>
+            </div>
+            <div class="super-modal-footer"><button type="button" class="btn-member-outline" onclick="closeModal('report-schedule-modal')">Batal</button><button class="btn-member-primary" type="submit"><x-icon name="calendar"/> Buat Jadwal</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="super-modal-overlay" id="report-custom-modal" role="dialog" aria-modal="true" aria-labelledby="report-custom-title" onclick="if(event.target === this) closeModal('report-custom-modal')">
+    <div class="super-modal-content">
+        <div class="super-modal-header"><div><h3 class="super-modal-title" id="report-custom-title">Buat Laporan Kustom</h3><p class="super-modal-sub">Susun laporan sesuai rentang tanggal dan format keluaran yang dibutuhkan.</p></div><button type="button" class="super-modal-close" aria-label="Tutup" onclick="closeModal('report-custom-modal')">&times;</button></div>
+        <form action="{{ route('reports.custom.store') }}" method="POST">
+            @csrf
+            <div class="modal-form-grid">
+                <div class="modal-field modal-form-full"><label>Judul Laporan</label><input name="title" class="modal-input" maxlength="140" required placeholder="Contoh: Rekap Peminjaman Koleksi Sains"></div>
+                <div class="modal-field modal-form-full"><label>Sumber Data</label>
+                    <select name="source" class="modal-select" required>
+                        <option>Sirkulasi &amp; Peminjaman</option>
+                        <option>Keuangan &amp; Denda</option>
+                        <option>Inventaris &amp; Buku</option>
+                        <option>Statistik Kunjungan</option>
+                    </select>
+                </div>
+                <div class="modal-field"><label>Tanggal Mulai</label><input name="date_from" class="modal-input" type="date" required></div>
+                <div class="modal-field"><label>Tanggal Akhir</label><input name="date_to" class="modal-input" type="date" required></div>
+                <div class="modal-field modal-form-full"><label>Periode (label cetak)</label><input name="period" class="modal-input" maxlength="60" required placeholder="Contoh: Oktober 2026"></div>
+                <div class="modal-field modal-form-full">
+                    <label>Format Keluaran</label>
+                    <div class="report-console-checks">
+                        <label><input type="checkbox" name="formats[]" value="PDF" checked> PDF</label>
+                        <label><input type="checkbox" name="formats[]" value="XLSX"> XLSX</label>
+                        <label><input type="checkbox" name="formats[]" value="CSV"> CSV</label>
+                    </div>
+                </div>
+            </div>
+            <div class="super-modal-footer"><button type="button" class="btn-member-outline" onclick="closeModal('report-custom-modal')">Batal</button><button class="btn-member-primary" type="submit"><x-icon name="plus"/> Buat Laporan</button></div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        @if($errors->any() && old('_token'))
+            const failed = @json(old('title') ? 'report-custom-modal' : (old('report') ? 'report-schedule-modal' : 'report-letterhead-modal'));
+            window.addEventListener('DOMContentLoaded', () => openModal(failed), { once: true });
+        @endif
+    }());
+
+    function printReportDocument(title) {
+        const letterhead = @json($letterhead);
+        const printWindow = window.open('', '_blank', 'width=820,height=900');
+        if (!printWindow) { toast('Izinkan pop-up browser untuk mencetak laporan.'); return; }
+        const qr = letterhead.qrcode === false ? '' : '<div style="width:52px;height:52px;background:#000;color:#fff;display:grid;place-items:center;font-size:8px;font-family:monospace">QR VALIDASI</div>';
+        printWindow.document.write('<title>' + title + '</title>' +
+            '<div style="font-family:system-ui,sans-serif;padding:28px;color:#111">' +
+            '<div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:16px">' +
+            '<b style="font-size:15px">' + (letterhead.instansi || 'DINAS PERPUSTAKAAN &amp; KEARSIPAN') + '</b><br>' +
+            '<span style="font-size:11px">' + (letterhead.unit || 'UPT Perpustakaan Umum Inovexa Teknologi') + '</span><br>' +
+            '<small style="font-size:10px;color:#555">' + (letterhead.alamat || '') + '</small></div>' +
+            '<h2 style="text-align:center;font-size:14px;text-decoration:underline">' + title + '</h2>' +
+            '<p style="font-size:11px;color:#555;text-align:center">Dicetak dari Konsol Laporan Inovexa</p>' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:48px">' + qr +
+            '<div style="text-align:right;font-size:11px">Semarang, ' + new Date().toLocaleDateString('id-ID') + '<br>Petugas Layanan<br><br><br>' +
+            '<b>' + (letterhead.pejabat || 'Budi Santoso') + '</b><br><small>NIP: ' + (letterhead.nip || '-') + '</small></div></div></div>');
+        printWindow.document.close();
+        printWindow.print();
+    }
+
+    function shareReportLink() {
+        const link = window.location.origin + '{{ route('dashboard', 'reports') }}';
+        navigator.clipboard?.writeText(link);
+        toast('Tautan validasi laporan disalin untuk dikirim ke pimpinan.');
+    }
+</script>
