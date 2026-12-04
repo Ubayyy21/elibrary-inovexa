@@ -131,7 +131,7 @@ class Library
                 ['n' => 'nopal',                   'i' => '24670081', 'r' => 'Anggota',       'on' => true],
                 ['n' => 'Muhammad Okta Ramadhani', 'i' => '24670016', 'r' => 'Anggota',       'on' => true],
                 ['n' => 'Budi Santoso',            'i' => 'admin',         'r' => 'Admin Pegawai', 'on' => true],
-                ['n' => 'Ari',                     'i' => 'SA-ADM-2024-01','r' => 'Super Admin',   'on' => true],
+                ['n' => 'Ari',                     'i' => 'SA-ADM-2024-01', 'r' => 'Super Admin',   'on' => true],
             ];
             $lib->save();
         }
@@ -302,13 +302,45 @@ class Library
         return $this->accounts[$id] ?? null;
     }
 
+    /** Email login anggota diturunkan dari nama (selaras dengan tampilan profil). */
+    public function emailFor(string $name): string
+    {
+        return strtolower(str_replace(' ', '', $name)).'@gmail.com';
+    }
+
+    /** Terjemahkan input login (ID, NIK, atau email) menjadi kunci akun. */
+    public function resolveAccountKey(string $id): ?string
+    {
+        $id = trim($id);
+
+        if (isset($this->accounts[$id])) {
+            return $id;
+        }
+
+        $needle = strtolower($id);
+        if (str_contains($needle, '@')) {
+            foreach ($this->accounts as $key => $acc) {
+                if (strtolower($this->emailFor($acc['name'])) === $needle) {
+                    return $key;
+                }
+            }
+        }
+
+        return null;
+    }
+
     public function verify(string $id, string $password, string $role): bool
     {
-        $acc = $this->findAccount($id);
-        if (! $acc || $acc['role'] !== $role) {
+        $key = $this->resolveAccountKey($id);
+        if ($key === null) {
             return false;
         }
-        if (! $this->isActive($id)) {
+
+        $acc = $this->accounts[$key];
+        if ($acc['role'] !== $role) {
+            return false;
+        }
+        if (! $this->isActive($key)) {
             return false;
         }
 
@@ -358,8 +390,9 @@ class Library
 
         $this->users[] = ['n' => $name, 'i' => $id, 'r' => 'Anggota', 'on' => true];
         $this->accounts[$id] = ['pw' => $password, 'name' => $name, 'role' => 'member'];
-        // NIK juga bisa dipakai untuk login.
+        // NIK/NPM/email yang diisi saat daftar juga bisa dipakai untuk login.
         $this->accounts[$nik] = ['pw' => $password, 'name' => $name, 'role' => 'member'];
+        $this->accounts[$this->emailFor($name)] = ['pw' => $password, 'name' => $name, 'role' => 'member'];
 
         $this->save();
 

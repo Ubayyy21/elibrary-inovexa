@@ -9,7 +9,7 @@
 
 <div class="lg" style="min-height:0;padding-top:12px">
     <div class="lp">
-        <div class="logo"><i style="background:#fff;color:var(--g)">X</i><div>Inovexa Technologies<small style="color:#a9c0b2">PENDAFTARAN ANGGOTA</small></div></div>
+        <div class="logo"><img src="{{ asset('foto/logo.jpeg') }}" alt="Logo Inovexa Technologies" style="width:32px;height:32px;object-fit:contain;background:#fff;border-radius:8px;padding:2px"><div>Inovexa Technologies<small style="color:#a9c0b2">PENDAFTARAN ANGGOTA</small></div></div>
         <span class="tag" style="align-self:start">Verifikasi NIK Terhubung Disdukcapil</span>
         <h2>Jadi Anggota dalam 1 Menit.</h2>
         <span style="font-size:12px;color:#c9d8cf">Isi data diri Anda, dan sistem langsung menerbitkan nomor kartu digital (INX-2026-••••) yang berlaku untuk pinjam buku fisik, reservasi, dan akses penuh e-library.</span>
@@ -31,9 +31,9 @@
             <input class="in" id="name" name="name" value="{{ old('name') }}" placeholder="Contoh: Dewi Anggraini" required>
             @error('name')<div class="err">{{ $message }}</div>@enderror
 
-            <label for="nik">Nomor NIK KTP (16 digit)</label>
-            <input class="in" id="nik" name="nik" value="{{ old('nik') }}" inputmode="numeric" pattern="[0-9]{16}" maxlength="16" placeholder="Contoh: 3271040801990002" required>
-            <div style="font-size:10px;color:var(--m);margin-top:4px">NIK dipakai sebagai identitas verifikasi di meja sirkulasi.</div>
+            <label for="nik">Nomor NPM Anggota Perpustakaan/email</label>
+            <input class="in" id="nik" name="nik" value="{{ old('nik') }}" minlength="3" placeholder="Contoh: 24670074 atau nama@email.com" required>
+            <div style="font-size:10px;color:var(--m);margin-top:4px">NPM/email dipakai sebagai identitas verifikasi di meja sirkulasi.</div>
             @error('nik')<div class="err">{{ $message }}</div>@enderror
 
             <label for="p1">Kata Sandi Portal (minimal 6 karakter)</label>

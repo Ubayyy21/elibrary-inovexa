@@ -14,7 +14,7 @@ class DashboardController extends Controller
         $menus = Library::MENU[$u['role']];
         $menu = $menu ?: 'ov';
 
-        if (!in_array($menu, array_column($menus, 0), true)) {
+        if (! in_array($menu, array_column($menus, 0), true)) {
             $menu = 'cat';
         }
 
@@ -40,6 +40,11 @@ class DashboardController extends Controller
                 usort($catalogBooks, fn (array $first, array $second): int => $second['id'] <=> $first['id']);
             } elseif ($catalogSort === 'title') {
                 usort($catalogBooks, fn (array $first, array $second): int => strcasecmp($first['t'], $second['t']));
+            }
+
+            // Jika pencarian menghasilkan tepat satu buku, langsung buka buku tersebut.
+            if ($catalogQuery !== '' && count($catalogBooks) === 1) {
+                return redirect()->route('elib.read', ['id' => $catalogBooks[0]['id']]);
             }
         }
 

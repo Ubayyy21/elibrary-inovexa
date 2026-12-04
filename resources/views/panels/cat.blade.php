@@ -71,9 +71,9 @@
     <div class="catalog-book-grid">
         @forelse($catalogBooks as $b)
             <article class="catalog-book-card">
-                <div class="catalog-book-cover" style="background-image:url('{{ asset($covers[$b['id']] ?? '') }}')"><span>{{ $b['c'] }}</span></div>
-                <div class="catalog-book-info"><span class="catalog-book-category">{{ strtoupper($b['c']) }}</span><h3>{{ $b['t'] }}</h3><p>{{ $b['a'] }}</p><small>Rak {{ $b['s'] }} <span>•</span> {{ $b['h'] }} halaman</small></div>
-                <div class="catalog-book-footer"><span class="catalog-available">● Tersedia</span><a href="{{ route('dashboard', 'resv') }}">Reservasi <b>→</b></a></div>
+                <a class="catalog-book-cover" href="{{ route('elib.read', $b['id']) }}" style="display:block;background-image:url('{{ asset($covers[$b['id']] ?? '') }}')"><span>{{ $b['c'] }}</span></a>
+                <div class="catalog-book-info"><span class="catalog-book-category">{{ strtoupper($b['c']) }}</span><h3><a href="{{ route('elib.read', $b['id']) }}" style="color:inherit;text-decoration:none">{{ $b['t'] }}</a></h3><p>{{ $b['a'] }}</p><small>Rak {{ $b['s'] }} <span>•</span> {{ $b['h'] }} halaman</small></div>
+                <div class="catalog-book-footer"><span class="catalog-available">● Tersedia</span><a href="{{ route('elib.read', $b['id']) }}">Lihat Buku <b>→</b></a></div>
             </article>
         @empty
             <div class="catalog-empty-state"><strong>Koleksi tidak ditemukan</strong><span>Coba gunakan kata kunci atau kategori lain.</span><a href="{{ route('dashboard', 'cat') }}">Tampilkan semua koleksi</a></div>
