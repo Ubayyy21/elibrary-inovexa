@@ -5,24 +5,38 @@
 --}}
 
 @php
-    // Mapping akun dari $lib->users agar data dinamis sinkron dengan backend
+    $uMgmt = $userManagement ?? null;
+    $uPaginator = $uMgmt['paginator'] ?? null;
+    $uStats = $uMgmt['stats'] ?? [
+        'total' => count($lib->users),
+        'super' => count(array_filter($lib->users, fn ($u) => ($u['role_code'] ?? '') === 'super')),
+        'admin' => count(array_filter($lib->users, fn ($u) => ($u['role_code'] ?? '') === 'admin')),
+        'member' => count(array_filter($lib->users, fn ($u) => ($u['role_code'] ?? '') === 'member')),
+        'active' => count(array_filter($lib->users, fn ($u) => ! empty($u['on']))),
+        'suspended' => count(array_filter($lib->users, fn ($u) => empty($u['on']))),
+        'pending_verify' => 0,
+    ];
+    $uFilters = $uMgmt['filters'] ?? ['q' => '', 'role' => 'all', 'status' => 'all', 'per_page' => 5];
+    $sourceUsers = $uMgmt['rows'] ?? $lib->users;
+
     $mappedAccounts = [];
-    foreach ($lib->users as $idx => $lu) {
+    foreach ($sourceUsers as $idx => $lu) {
         $roleCode = $lu['role_code'] ?? ($lu['category'] ?? 'member');
         $initials = $lu['avatar'] ?? mb_strtoupper(mb_substr($lu['n'], 0, 2));
         $isRoot = $roleCode === 'super';
         $isAdmin = $roleCode === 'admin';
 
-        $roleIcon = match($roleCode) {
+        $roleIcon = match ($roleCode) {
             'super' => '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
             'admin' => '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
             default => '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>',
         };
 
         $mappedAccounts[] = [
+            'db_id' => $lu['db_id'] ?? null,
             'name' => $lu['n'],
-            'is_you' => !empty($lu['is_you']) || (session('user')['n'] ?? '') === $lu['n'],
-            'email' => $lu['email'] ?? ($lu['i'] . '@inovexa.id'),
+            'is_you' => ! empty($lu['is_you']) || (session('user')['n'] ?? '') === $lu['n'],
+            'email' => $lu['email'] ?? ($lu['i'].'@inovexa.id'),
             'phone' => $lu['phone'] ?? '+62 812-0000-0000',
             'id_code' => $lu['i'],
             'role' => $lu['r'] ?? ($isRoot ? 'Super Admin (Root)' : ($isAdmin ? 'Admin Pegawai' : 'Anggota Pemustaka')),
@@ -32,18 +46,19 @@
             'role_sub' => $lu['role_sub'] ?? ($isRoot ? 'Full Otoritas Arsitektur' : ($isAdmin ? 'Sirkulasi & Denda (R/W)' : 'OPAC & Pinjam Mandiri')),
             'sec_main' => $lu['sec_main'] ?? ($isRoot ? 'Hardware Key FIDO2' : ($isAdmin ? 'Authenticator App' : 'Standard Auth')),
             'sec_icon' => $lu['sec_icon'] ?? ($isRoot ? 'key' : ($isAdmin ? 'phone' : 'lock')),
-            'sec_sub' => $lu['sec_sub'] ?? ($isRoot ? 'Sesi Aktif Sekarang' : 'Login: Baru Saja'),
-            'sec_warn' => !empty($lu['sec_warn']),
+            'sec_sub' => $lu['sec_sub'] ?? ($isRoot ? 'Sesi Aktif Sekarang' : 'Terdaftar di DB'),
+            'sec_warn' => ! empty($lu['sec_warn']),
             'avatar' => $initials,
             'avatar_class' => $lu['avatar_class'] ?? ($isRoot ? 'user-avatar-dark' : ''),
-            'selected' => !empty($lu['selected']),
+            'selected' => false,
             'category' => $roleCode,
             'root_level' => $lu['root_level'] ?? ($isRoot ? 'LEVEL 0: ROOT' : ($isAdmin ? 'LEVEL 1: ADMIN' : 'LEVEL 3: PEMUSTAKA')),
-            'auth_type' => $lu['auth_type'] ?? ($isRoot ? 'FIDO2 / Hardware Security Key' : ($isAdmin ? 'TOTP Mobile App' : 'Kredensial Single Factor')),
-            'is_active' => !empty($lu['on']),
+            'auth_type' => $lu['auth_type'] ?? ($isRoot ? 'FIDO2 / Hardware Security Key' : ($isAdmin ? 'Authenticator App' : 'Standard Auth')),
+            'is_active' => ! empty($lu['on']),
             'lib_index' => $idx,
         ];
     }
+    $firstInspect = $mappedAccounts[0] ?? null;
 @endphp
 
 <div class="super-users-page">
@@ -87,15 +102,15 @@
                 <div class="stat-card-icon stat-icon-gray">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 </div>
-                <span class="stat-badge stat-badge-green">+12 Minggu Ini</span>
+                <span class="stat-badge stat-badge-green">Basis Data Live</span>
             </div>
             <div class="super-users-stat-label">TOTAL AKUN TERDAFTAR</div>
             <div class="super-users-stat-main">
-                <span class="super-users-stat-val">2.450</span>
+                <span class="super-users-stat-val">{{ number_format($uStats['total'], 0, ',', '.') }}</span>
                 <span class="super-users-stat-unit">Kredensial</span>
             </div>
             <div class="super-users-stat-sub">
-                <span>3 Super Admin • 42 Staf • 2.405</span>
+                <span>{{ $uStats['super'] }} Super Admin &bull; {{ $uStats['admin'] }} Staf &bull; {{ $uStats['member'] }} Anggota</span>
             </div>
         </div>
 
@@ -105,17 +120,17 @@
                 <div class="stat-card-icon stat-icon-mint">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
                 </div>
-                <span class="stat-badge stat-badge-gray">99.1% Sehat</span>
+                <span class="stat-badge stat-badge-gray">{{ $uStats['total'] > 0 ? round(($uStats['active'] / $uStats['total']) * 100, 1) : 100 }}% Aktif</span>
             </div>
             <div class="super-users-stat-label">STATUS AKSES AKTIF</div>
             <div class="super-users-stat-main">
-                <span class="super-users-stat-val">2.428</span>
+                <span class="super-users-stat-val">{{ number_format($uStats['active'], 0, ',', '.') }}</span>
                 <span class="super-users-stat-unit">Terverifikasi</span>
             </div>
             <div class="super-users-stat-sub super-users-stat-sub-split">
-                <span>14 Verifikasi KTM</span>
-                <span>•</span>
-                <span class="stat-suspend-label"><span class="dot-red"></span> 8 Suspend</span>
+                <span>{{ $uStats['pending_verify'] }} Verifikasi KTM</span>
+                <span>&bull;</span>
+                <span class="stat-suspend-label"><span class="dot-red"></span> {{ $uStats['suspended'] }} Suspend</span>
             </div>
         </div>
 
@@ -162,52 +177,65 @@
         {{-- Kolom Kiri: Tabel & Kontrol Akun --}}
         <div class="super-users-main-col">
 
+            @if($errors->any())
+                <div style="background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:12px">
+                    <x-icon name="triangle-alert" size="14"/> {{ $errors->first() }}
+                </div>
+            @endif
+
             {{-- Tabs Filter Peran --}}
             <div class="super-users-tabs">
-                <button type="button" class="users-tab-pill active" onclick="filterUserCategory('all', this)">Semua Pengguna (2.450)</button>
-                <button type="button" class="users-tab-pill" onclick="filterUserCategory('super', this)">Super Admin (3)</button>
-                <button type="button" class="users-tab-pill" onclick="filterUserCategory('admin', this)">Admin Pegawai &amp; Staf (42)</button>
-                <button type="button" class="users-tab-pill" onclick="filterUserCategory('member', this)">Anggota Pemustaka (2.405)</button>
+                <a href="{{ route('dashboard', ['menu' => 'users', 'role' => 'all', 'q' => $uFilters['q'], 'status' => $uFilters['status']]) }}" class="users-tab-pill {{ $uFilters['role'] === 'all' ? 'active' : '' }}" style="text-decoration:none">Semua Pengguna ({{ $uStats['total'] }})</a>
+                <a href="{{ route('dashboard', ['menu' => 'users', 'role' => 'super', 'q' => $uFilters['q'], 'status' => $uFilters['status']]) }}" class="users-tab-pill {{ $uFilters['role'] === 'super' ? 'active' : '' }}" style="text-decoration:none">Super Admin ({{ $uStats['super'] }})</a>
+                <a href="{{ route('dashboard', ['menu' => 'users', 'role' => 'admin', 'q' => $uFilters['q'], 'status' => $uFilters['status']]) }}" class="users-tab-pill {{ $uFilters['role'] === 'admin' ? 'active' : '' }}" style="text-decoration:none">Admin Pegawai &amp; Staf ({{ $uStats['admin'] }})</a>
+                <a href="{{ route('dashboard', ['menu' => 'users', 'role' => 'member', 'q' => $uFilters['q'], 'status' => $uFilters['status']]) }}" class="users-tab-pill {{ $uFilters['role'] === 'member' ? 'active' : '' }}" style="text-decoration:none">Anggota Pemustaka ({{ $uStats['member'] }})</a>
             </div>
 
             {{-- Search & Filter Toolbar --}}
-            <div class="super-users-toolbar">
+            <form method="GET" action="{{ route('dashboard', 'users') }}" id="users-filter-form" class="super-users-toolbar">
+                <input type="hidden" name="per_page" value="{{ $uFilters['per_page'] }}">
                 <div class="super-users-search-box">
                     <span class="super-users-search-icon"><x-icon name="search"/></span>
-                    <input type="text" id="user-search-input" class="super-users-search-input" placeholder="Cari berdasarkan nama, email SSO, NIP..." onkeyup="filterUserTable()">
+                    <input type="text" name="q" id="user-search-input" value="{{ $uFilters['q'] }}" class="super-users-search-input" placeholder="Cari berdasarkan nama, email SSO, NIP, NIA...">
                 </div>
-                <select id="user-status-filter" class="super-users-select" onchange="filterUserTable()">
-                    <option value="all">Status Akun: Semua</option>
-                    <option value="active">Aktif</option>
-                    <option value="inactive">Nonaktif</option>
-                    <option value="suspend">Ditangguhkan</option>
+                <select name="status" id="user-status-filter" class="super-users-select" onchange="this.form.submit()">
+                    <option value="all" {{ $uFilters['status'] === 'all' ? 'selected' : '' }}>Status Akun: Semua</option>
+                    <option value="active" {{ $uFilters['status'] === 'active' ? 'selected' : '' }}>Aktif</option>
+                    <option value="suspended" {{ in_array($uFilters['status'], ['suspended', 'inactive', 'suspend']) ? 'selected' : '' }}>Nonaktif / Suspend</option>
                 </select>
-                <select id="user-authority-filter" class="super-users-select" onchange="filterUserTable()">
-                    <option value="all">Tingkat Otoritas: Semua</option>
-                    <option value="super">Root (Super Admin)</option>
-                    <option value="admin">Admin Sirkulasi &amp; Staf</option>
-                    <option value="member">Pemustaka</option>
+                <select name="role" id="user-authority-filter" class="super-users-select" onchange="this.form.submit()">
+                    <option value="all" {{ $uFilters['role'] === 'all' ? 'selected' : '' }}>Tingkat Otoritas: Semua</option>
+                    <option value="super" {{ $uFilters['role'] === 'super' ? 'selected' : '' }}>Root (Super Admin)</option>
+                    <option value="admin" {{ $uFilters['role'] === 'admin' ? 'selected' : '' }}>Admin Pegawai &amp; Staf</option>
+                    <option value="member" {{ $uFilters['role'] === 'member' ? 'selected' : '' }}>Pemustaka / Anggota</option>
                 </select>
-            </div>
+                <button type="submit" class="btn-users-outline" style="padding:7px 14px">Cari</button>
+                @if($uFilters['q'] !== '' || $uFilters['role'] !== 'all' || $uFilters['status'] !== 'all')
+                    <a href="{{ route('dashboard', 'users') }}" class="btn-users-outline" style="text-decoration:none;padding:7px 12px">Reset</a>
+                @endif
+            </form>
 
             {{-- Batch Action Bar (Akun Terpilih) --}}
-            <div class="super-users-bulkbar">
+            <form method="POST" action="{{ route('super.user.bulk') }}" id="bulk-users-form" class="super-users-bulkbar">
+                @csrf
+                <input type="hidden" name="action" id="bulk-users-action" value="">
+                <div id="bulk-users-inputs"></div>
                 <div class="super-users-bulk-info">
                     <span class="bulk-check-box"><x-icon name="check"/></span>
-                    <span id="bulk-selected-count">2 Akun Terpilih</span>
+                    <span id="bulk-selected-count">0 Akun Terpilih</span>
                 </div>
                 <div class="super-users-bulk-actions">
-                    <button type="button" class="btn-bulk-action" onclick="toast('Kredensial aktivasi telah dikirimkan ke email terdaftar.')">
-                        <span><x-icon name="play"/></span> Kirim Kredensial
+                    <button type="button" class="btn-bulk-action" onclick="submitBulkUsers('activate')">
+                        <span><x-icon name="check"/></span> Aktifkan
                     </button>
-                    <button type="button" class="btn-bulk-action" onclick="toast('Tautan reset kata sandi sementara berhasil diterbitkan.')">
+                    <button type="button" class="btn-bulk-action" onclick="submitBulkUsers('reset_password')">
                         <span><x-icon name="refresh"/></span> Reset Sandi
                     </button>
-                    <button type="button" class="btn-bulk-danger" onclick="toast('Akses akun terpilih berhasil ditangguhkan sementara.')">
+                    <button type="button" class="btn-bulk-danger" onclick="submitBulkUsers('suspend')">
                         <span><x-icon name="ban"/></span> Tangguhkan
                     </button>
                 </div>
-            </div>
+            </form>
 
             {{-- Tabel Data Pengguna --}}
             <div class="super-users-table-card">
@@ -226,23 +254,24 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($mappedAccounts as $idx => $row)
+                        @forelse($mappedAccounts as $idx => $row)
                         @php
                             $rowSelected = $row['selected'] ?? false;
                             $isActive = $row['is_active'];
+                            $targetKey = $row['db_id'] ?? $row['id_code'];
                         @endphp
-                        <tr class="user-row {{ $rowSelected ? 'selected-row' : '' }}"
+                        <tr class="user-row {{ $idx === 0 ? 'selected-row' : '' }}"
                             data-category="{{ $row['category'] }}"
                             data-status="{{ $isActive ? 'active' : 'inactive' }}"
                             data-name="{{ strtolower($row['name']) }}"
                             data-email="{{ strtolower($row['email']) }}"
                             data-id="{{ strtolower($row['id_code']) }}"
-                            onclick="inspectUser('{{ addslashes($row['name']) }}', '{{ addslashes($row['role']) }}', '{{ addslashes($row['id_code']) }}', '{{ addslashes($row['avatar']) }}', '{{ addslashes($row['root_level']) }}', '{{ addslashes($row['auth_type']) }}')">
+                            onclick="inspectUser('{{ addslashes($row['name']) }}', '{{ addslashes($row['role']) }}', '{{ addslashes($row['id_code']) }}', '{{ addslashes($row['avatar']) }}', '{{ addslashes($row['root_level']) }}', '{{ addslashes($row['auth_type']) }}', '{{ $targetKey }}')">
                             
                             {{-- Kolom Identitas --}}
                             <td>
                                 <div class="col-identity">
-                                    <input type="checkbox" class="user-checkbox row-select-box" {{ $rowSelected ? 'checked' : '' }} onclick="event.stopPropagation(); updateSelectedCount();">
+                                    <input type="checkbox" class="user-checkbox row-select-box" value="{{ $row['db_id'] ?? '' }}" onclick="event.stopPropagation(); updateSelectedCount();">
                                     <div class="user-avatar-circle {{ $row['avatar_class'] }}">
                                         <span>{{ $row['avatar'] }}</span>
                                     </div>
@@ -253,7 +282,7 @@
                                                 <span class="badge-you">YOU</span>
                                             @endif
                                         </div>
-                                        <span class="user-subtext">{{ $row['email'] }} • {{ $row['id_code'] }}</span>
+                                        <span class="user-subtext">{{ $row['email'] }} &bull; {{ $row['id_code'] }}</span>
                                     </div>
                                 </div>
                             </td>
@@ -274,13 +303,13 @@
                                 <div class="col-security">
                                     <span class="sec-status {{ $row['sec_warn'] ? 'sec-warning' : '' }}">
                                         @if($row['sec_icon'] === 'key')
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-1.5 1.5L16 7l-2-2m-1.5 1.5L11 8l-2-2m-1.5 1.5L6 9l-2-2M2 22l8.5-8.5"/><circle cx="16.5" cy="7.5" r="4.5"/></svg>
+                                            <x-icon name="key-round" size="13"/>
                                         @elseif($row['sec_icon'] === 'phone')
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                                            <x-icon name="smartphone" size="13"/>
                                         @elseif($row['sec_icon'] === 'warn')
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                            <x-icon name="triangle-alert" size="13"/>
                                         @else
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                            <x-icon name="lock" size="13"/>
                                         @endif
                                         <span>{{ $row['sec_main'] }}</span>
                                     </span>
@@ -291,7 +320,7 @@
                             {{-- Kolom Status & Aksi --}}
                             <td style="text-align:right" onclick="event.stopPropagation()">
                                 <div style="display:inline-flex;align-items:center;gap:6px">
-                                    <form action="{{ route('super.user.toggle', $row['id_code']) }}" method="POST" style="display:inline;margin:0">
+                                    <form action="{{ route('super.user.toggle', $targetKey) }}" method="POST" style="display:inline;margin:0">
                                         @csrf
                                         <button type="submit" style="background:none;border:none;cursor:pointer;padding:0" title="Klik untuk ubah status aktif/nonaktif">
                                             @if($isActive)
@@ -301,15 +330,15 @@
                                             @endif
                                         </button>
                                     </form>
-                                    <button type="button" class="btn-bulk-action" style="padding:3px 8px;font-size:11px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer" onclick="openEditUserModal('{{ addslashes($row['id_code']) }}', '{{ addslashes($row['name']) }}', '{{ addslashes($row['email']) }}', '{{ addslashes($row['phone'] ?? '') }}', '{{ addslashes($row['category']) }}', '{{ addslashes($row['auth_type']) }}')" title="Edit Akun">
-                                        ✎ Edit
+                                    <button type="button" class="btn-bulk-action" style="padding:4px 8px;font-size:11px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:4px" onclick="openEditUserModal('{{ $row['db_id'] ?? '' }}', '{{ addslashes($row['id_code']) }}', '{{ addslashes($row['name']) }}', '{{ addslashes($row['email']) }}', '{{ addslashes($row['phone'] ?? '') }}', '{{ addslashes($row['category']) }}', '{{ addslashes($row['auth_type']) }}', '{{ $isActive ? 'active' : 'suspended' }}')" title="Edit Akun">
+                                        <x-icon name="pencil" size="12"/> Edit
                                     </button>
-                                    @if(empty($row['is_you']))
-                                    <form action="{{ route('super.user.delete', $row['id_code']) }}" method="POST" style="display:inline;margin:0" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun {{ addslashes($row['name']) }} ({{ $row['id_code'] }}) secara permanen?')">
+                                    @if(empty($row['is_you']) && $row['id_code'] !== 'SA-001')
+                                    <form action="{{ route('super.user.delete', $targetKey) }}" method="POST" style="display:inline;margin:0" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun {{ addslashes($row['name']) }} ({{ $row['id_code'] }})?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn-bulk-danger" style="padding:3px 8px;font-size:11px;background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:6px;cursor:pointer" title="Hapus Akun">
-                                            ✕
+                                        <button type="submit" class="btn-bulk-danger" style="padding:4px 7px;font-size:11px;background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center" title="Hapus Akun">
+                                            <x-icon name="trash" size="12"/>
                                         </button>
                                     </form>
                                     @endif
@@ -317,22 +346,40 @@
                             </td>
 
                         </tr>
-                        @endforeach
+                        @empty
+                        <tr>
+                            <td colspan="4" style="text-align:center;padding:24px;color:#64748b">
+                                Tidak ada data pengguna yang sesuai dengan pencarian atau filter.
+                            </td>
+                        </tr>
+                        @endforelse
                     </tbody>
                 </table>
 
-                {{-- Pagination Footer --}}
+                {{-- Pagination Footer Real --}}
                 <div class="super-users-table-footer">
-                    <span>Menampilkan {{ count($mappedAccounts) }} akun terdaftar</span>
-                    <div class="super-users-pagination">
-                        <button type="button" class="btn-page" onclick="toast('Halaman pertama')"><x-icon name="chevron-left"/></button>
-                        <button type="button" class="btn-page active">1</button>
-                        <button type="button" class="btn-page" onclick="toast('Menuju halaman 2')">2</button>
-                        <button type="button" class="btn-page" onclick="toast('Menuju halaman 3')">3</button>
-                        <span class="page-dots">...</span>
-                        <button type="button" class="btn-page" onclick="toast('Menuju halaman 350')">350</button>
-                        <button type="button" class="btn-page" onclick="toast('Menuju halaman berikutnya')"><x-icon name="chevron-right"/></button>
-                    </div>
+                    @if($uPaginator)
+                        <span>Menampilkan {{ $uPaginator->firstItem() ?? 0 }}–{{ $uPaginator->lastItem() ?? 0 }} dari {{ $uPaginator->total() }} akun terdaftar (Halaman {{ $uPaginator->currentPage() }} / {{ $uPaginator->lastPage() }})</span>
+                        <div class="super-users-pagination">
+                            @if($uPaginator->onFirstPage())
+                                <span class="btn-page" style="opacity:.45;pointer-events:none"><x-icon name="chevron-left"/></span>
+                            @else
+                                <a href="{{ $uPaginator->previousPageUrl() }}" class="btn-page" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center" aria-label="Halaman Sebelumnya"><x-icon name="chevron-left"/></a>
+                            @endif
+
+                            @for($p = 1; $p <= $uPaginator->lastPage(); $p++)
+                                <a href="{{ $uPaginator->url($p) }}" class="btn-page {{ $uPaginator->currentPage() === $p ? 'active' : '' }}" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">{{ $p }}</a>
+                            @endfor
+
+                            @if($uPaginator->hasMorePages())
+                                <a href="{{ $uPaginator->nextPageUrl() }}" class="btn-page" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center" aria-label="Halaman Berikutnya"><x-icon name="chevron-right"/></a>
+                            @else
+                                <span class="btn-page" style="opacity:.45;pointer-events:none"><x-icon name="chevron-right"/></span>
+                            @endif
+                        </div>
+                    @else
+                        <span>Menampilkan {{ count($mappedAccounts) }} akun terdaftar</span>
+                    @endif
                 </div>
             </div>
 
@@ -353,12 +400,12 @@
 
                 {{-- User Profile Mini Box --}}
                 <div class="sidebar-user-box">
-                    <div class="sidebar-user-avatar" id="inspect-avatar">PR</div>
+                    <div class="sidebar-user-avatar" id="inspect-avatar">{{ $firstInspect['avatar'] ?? 'AR' }}</div>
                     <div class="sidebar-user-info">
-                        <span class="sidebar-user-name" id="inspect-name">Princess</span>
-                        <span class="sidebar-user-meta" id="inspect-role">Kepala TI &amp; Super Admin</span>
-                        <span class="sidebar-user-meta" id="inspect-id">Kredensial SA-001</span>
-                        <span class="sidebar-user-2fa" id="inspect-auth">(Hardware 2FA Verified)</span>
+                        <span class="sidebar-user-name" id="inspect-name">{{ $firstInspect['name'] ?? 'Ari' }}</span>
+                        <span class="sidebar-user-meta" id="inspect-role">{{ $firstInspect['role'] ?? 'Super Admin' }}</span>
+                        <span class="sidebar-user-meta" id="inspect-id">Kredensial {{ $firstInspect['id_code'] ?? 'SA-001' }}</span>
+                        <span class="sidebar-user-2fa" id="inspect-auth">({{ $firstInspect['auth_type'] ?? 'Hardware Key FIDO2' }})</span>
                     </div>
                 </div>
 
@@ -406,7 +453,7 @@
                 </button>
 
                 <div class="sidebar-btn-row">
-                    <form id="revoke-session-form" action="{{ route('super.user.revoke_session', 'SA-001') }}" method="POST" style="flex:1">
+                    <form id="revoke-session-form" action="{{ route('super.user.revoke_session', $firstInspect['db_id'] ?? ($firstInspect['id_code'] ?? 'SA-001')) }}" method="POST" style="flex:1">
                         @csrf
                         <button type="submit" class="btn-sidebar-secondary" style="width:100%" onclick="return confirm('Cabut sesi aktif akun ini dari seluruh perangkat?')">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
@@ -515,15 +562,13 @@
                 </div>
                 <div class="modal-field">
                     <label>Nomor Induk / NIP / ID</label>
-                    <input type="text" name="code" class="modal-input" placeholder="INX-ADM-2026-99" required>
+                    <input type="text" name="id_code" class="modal-input" placeholder="INX-ADM-2026-99" required>
                 </div>
                 <div class="modal-field">
                     <label>Peran &amp; Otoritas</label>
                     <select name="role" class="modal-select">
                         <option value="super">Super Admin (Root)</option>
-                        <option value="admin">Admin Pegawai &amp; Sirkulasi</option>
-                        <option value="elib">Admin E-Library &amp; Repositori</option>
-                        <option value="inv">Staf Inventaris &amp; Katalog</option>
+                        <option value="admin" selected>Admin Pegawai &amp; Sirkulasi</option>
                         <option value="member">Anggota Pemustaka</option>
                     </select>
                 </div>
@@ -562,7 +607,8 @@
 
         <form action="{{ route('super.user.update') }}" method="POST">
             @csrf
-            <input type="hidden" name="code" id="edit-user-code">
+            <input type="hidden" name="user_id" id="edit-user-db-id">
+            <input type="hidden" name="id_code" id="edit-user-code">
             <div class="modal-form-grid">
                 <div class="modal-field modal-form-full">
                     <label>Nama Lengkap Akun</label>
@@ -581,8 +627,6 @@
                     <select name="role" id="edit-user-role" class="modal-select">
                         <option value="super">Super Admin (Root)</option>
                         <option value="admin">Admin Pegawai &amp; Sirkulasi</option>
-                        <option value="elib">Admin E-Library &amp; Repositori</option>
-                        <option value="inv">Staf Inventaris &amp; Katalog</option>
                         <option value="member">Anggota Pemustaka</option>
                     </select>
                 </div>
@@ -598,7 +642,7 @@
                     <label>Status Akun</label>
                     <select name="status" id="edit-user-status" class="modal-select">
                         <option value="active">Aktif</option>
-                        <option value="inactive">Nonaktif / Suspend</option>
+                        <option value="suspended">Nonaktif / Suspend</option>
                     </select>
                 </div>
                 <div class="modal-field">
@@ -737,55 +781,40 @@
 {{-- Script Interaksi Frontend Khusus Halaman Kelola Akun --}}
 <script>
     // Buka Modal Edit User
-    function openEditUserModal(code, name, email, phone, role, authType) {
+    function openEditUserModal(dbId, code, name, email, phone, role, authType, status) {
+        const dbIdEl = document.getElementById('edit-user-db-id');
+        if (dbIdEl) dbIdEl.value = dbId || '';
         document.getElementById('edit-user-code').value = code;
         document.getElementById('edit-user-name').value = name;
         document.getElementById('edit-user-email').value = email;
-        document.getElementById('edit-user-phone').value = phone || '';
+        document.getElementById('edit-user-phone').value = phone && phone !== '-' ? phone : '';
         if (role) document.getElementById('edit-user-role').value = role;
         if (authType) document.getElementById('edit-user-auth').value = authType;
+        const stEl = document.getElementById('edit-user-status');
+        if (stEl && status) stEl.value = status === 'active' ? 'active' : 'suspended';
         openModal('modal-edit-user');
     }
 
-    // Filter Kategori Tab
-    function filterUserCategory(cat, btn) {
-        document.querySelectorAll('.users-tab-pill').forEach(el => el.classList.remove('active'));
-        if (btn) btn.classList.add('active');
-
-        const rows = document.querySelectorAll('#users-table tbody tr');
-        rows.forEach(r => {
-            if (cat === 'all' || r.dataset.category === cat) {
-                r.style.display = '';
-            } else {
-                r.style.display = 'none';
-            }
+    function submitBulkUsers(action) {
+        const checked = Array.from(document.querySelectorAll('.row-select-box:checked')).map(cb => cb.value).filter(Boolean);
+        if (checked.length === 0) {
+            toast('Pilih minimal satu akun dari tabel terlebih dahulu.');
+            return;
+        }
+        if (action === 'suspend' && !confirm('Nonaktifkan seluruh akun yang dipilih?')) {
+            return;
+        }
+        document.getElementById('bulk-users-action').value = action;
+        const container = document.getElementById('bulk-users-inputs');
+        container.innerHTML = '';
+        checked.forEach(id => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'selected_ids[]';
+            input.value = id;
+            container.appendChild(input);
         });
-    }
-
-    // Filter Pencarian & Dropdown
-    function filterUserTable() {
-        const query = (document.getElementById('user-search-input').value || '').toLowerCase().trim();
-        const status = document.getElementById('user-status-filter').value;
-        const auth = document.getElementById('user-authority-filter').value;
-        const rows = document.querySelectorAll('#users-table tbody tr');
-
-        rows.forEach(r => {
-            const name = r.dataset.name || '';
-            const email = r.dataset.email || '';
-            const id = r.dataset.id || '';
-            const rowCat = r.dataset.category || '';
-            const rowStatus = r.dataset.status || '';
-
-            const matchQuery = !query || name.includes(query) || email.includes(query) || id.includes(query);
-            const matchStatus = status === 'all' || rowStatus === status;
-            const matchAuth = auth === 'all' || rowCat === auth;
-
-            if (matchQuery && matchStatus && matchAuth) {
-                r.style.display = '';
-            } else {
-                r.style.display = 'none';
-            }
-        });
+        document.getElementById('bulk-users-form').submit();
     }
 
     // Checkbox Pilih Semua
@@ -812,7 +841,6 @@
             counterEl.textContent = count + ' Akun Terpilih';
         }
 
-        // Tandai baris terpilih
         document.querySelectorAll('.row-select-box').forEach(b => {
             const row = b.closest('tr');
             if (b.checked) {
@@ -824,7 +852,7 @@
     }
 
     // Klik Baris untuk Mengupdate Panel Inspeksi Hak Akses di Samping Kanan
-    function inspectUser(name, role, idCode, avatar, rootLevel, authType) {
+    function inspectUser(name, role, idCode, avatar, rootLevel, authType, targetKey) {
         const nameEl = document.getElementById('inspect-name');
         const roleEl = document.getElementById('inspect-role');
         const idEl = document.getElementById('inspect-id');
@@ -841,7 +869,7 @@
 
         const revokeForm = document.getElementById('revoke-session-form');
         if (revokeForm) {
-            revokeForm.action = '{{ url("super/user") }}/' + encodeURIComponent(idCode) + '/revoke-session';
+            revokeForm.action = '{{ url("super/user") }}/' + encodeURIComponent(targetKey || idCode) + '/revoke-session';
         }
     }
 

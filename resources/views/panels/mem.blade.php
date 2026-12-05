@@ -5,174 +5,25 @@
 @if($r === 'super')
 {{--
     ========================================================================
-    SUPER ADMIN: KELOLA DATA ANGGOTA & TATA KELOLA DIREKTORI
-    Figma Prototype Node: 285-2
-    INOVEXA Library Management System
+    SUPER ADMIN: KELOLA DATA ANGGOTA & TATA KELOLA DIREKTORI (REAL DB)
     ========================================================================
 --}}
 @php
-    $superMembers = [
-        [
-            'name' => 'Dr. Siti Rahmawati, M.Sc.',
-            'nia' => 'INX-2026-07719',
-            'nik_masked' => '31740924****0003',
-            'category_title' => 'Dosen / Peneliti Utama',
-            'category_verified' => true,
-            'quota_desc' => 'Kuota: 10 Buku (Super Override)',
-            'repo_desc' => 'Akses Repositori Riset Khusus',
-            'status_type' => 'active_verified',
-            'status_label' => 'Aktif Terverifikasi',
-            'status_sub' => 'KTM/NIDN Sinkron',
-            'last_session' => 'Hari ini, 09:14 WIB',
-            'last_location' => 'Turnstile Gate 02',
-            'avatar' => 'SR',
-            'avatar_class' => 'member-avatar-mint',
-            'selected' => true,
-            'email' => 'siti.rahmawati@ui.ac.id',
-            'phone' => '+62 812-99••-•891',
-            'valid_until' => '31 Des 2027',
-            'limit_books' => '10 Buku',
-            'repo_access' => 'Diizinkan (Full)',
-            'dispensation' => 'Nonaktif (Standar)',
-            'category_filter' => 'dosen',
-            'status_filter' => 'active',
-        ],
-        [
-            'name' => 'Herdman Pratama',
-            'nia' => 'INX-2026-08912',
-            'nik_masked' => '32731005****0001',
-            'category_title' => 'Umum / Reguler',
-            'category_verified' => false,
-            'quota_desc' => 'Kuota Standar: 3 Buku',
-            'repo_desc' => 'Katalog Sirkulasi Biasa',
-            'status_type' => 'active',
-            'status_label' => 'Aktif',
-            'status_sub' => 'KTP Terverifikasi',
-            'last_session' => 'Kemarin, 16:30 WIB',
-            'last_location' => 'Pustaka Digital Mobile',
-            'avatar' => 'HP',
-            'avatar_class' => '',
-            'selected' => false,
-            'email' => 'herdman.pratama@gmail.com',
-            'phone' => '+62 813-88••-•102',
-            'valid_until' => '15 Jan 2027',
-            'limit_books' => '3 Buku',
-            'repo_access' => 'Standar OPAC',
-            'dispensation' => 'Nonaktif',
-            'category_filter' => 'umum',
-            'status_filter' => 'active',
-        ],
-        [
-            'name' => 'Kevin Wijaya',
-            'nia' => 'MBR-2026-04321',
-            'nik_masked' => '31710118****0007',
-            'category_title' => 'Mahasiswa UI',
-            'category_verified' => false,
-            'quota_desc' => 'Kuota: 3 Buku',
-            'repo_desc' => 'Menunggu Upgrade Kuota Kampus',
-            'status_type' => 'verify',
-            'status_label' => 'Perlu Validasi KTM',
-            'status_sub' => 'Upload Berkas Kemarin',
-            'last_session' => '2 hari lalu, 11:20 WIB',
-            'last_location' => 'Portal Web / OPAC',
-            'avatar' => 'KW',
-            'avatar_class' => 'member-avatar-orange',
-            'selected' => false,
-            'email' => 'kevin.w@campus.ac.id',
-            'phone' => '+62 856-44••-•992',
-            'valid_until' => '30 Jun 2026',
-            'limit_books' => '3 Buku',
-            'repo_access' => 'Standar OPAC',
-            'dispensation' => 'Nonaktif',
-            'category_filter' => 'mahasiswa',
-            'status_filter' => 'verify',
-        ],
-        [
-            'name' => 'Ahmad Fauzi',
-            'nia' => 'INX-2026-04118',
-            'nik_masked' => '35780129****0004',
-            'category_title' => 'Mahasiswa S1 TI',
-            'category_verified' => false,
-            'quota_desc' => 'Kuota Terkunci (Ada Denda)',
-            'quota_warn' => true,
-            'repo_desc' => 'Denda Rp 45.000 Terutang',
-            'status_type' => 'freeze',
-            'status_label' => 'Freeze Sirkulasi',
-            'status_sub' => 'Otomatisasi Sistem Sirkulasi',
-            'last_session' => '03 Okt 2026',
-            'last_location' => 'Kios Peminjaman 01',
-            'avatar' => 'AF',
-            'avatar_class' => 'member-avatar-red',
-            'selected' => false,
-            'email' => 'ahmad.fauzi@student.ac.id',
-            'phone' => '+62 819-22••-•771',
-            'valid_until' => '31 Des 2026',
-            'limit_books' => '0 Buku (Terkunci)',
-            'repo_access' => 'Ditangguhkan',
-            'dispensation' => 'Wajib Pelunasan',
-            'category_filter' => 'mahasiswa',
-            'status_filter' => 'freeze',
-        ],
-        [
-            'name' => 'Dimas Arya',
-            'nia' => 'INX-2026-07734',
-            'nik_masked' => '31750201****0002',
-            'category_title' => 'Anggota Umum',
-            'category_verified' => false,
-            'quota_desc' => 'Kuota Standar: 3 Buku',
-            'repo_desc' => 'Masa Aktif s/d 2027',
-            'status_type' => 'active',
-            'status_label' => 'Aktif',
-            'status_sub' => 'Kepatuhan Terverifikasi',
-            'last_session' => '28 Sep 2026',
-            'last_location' => 'Gerbang Cabang Timur',
-            'avatar' => 'DA',
-            'avatar_class' => '',
-            'selected' => false,
-            'email' => 'dimas.arya@techmail.com',
-            'phone' => '+62 878-11••-•332',
-            'valid_until' => '28 Sep 2027',
-            'limit_books' => '3 Buku',
-            'repo_access' => 'Standar OPAC',
-            'dispensation' => 'Nonaktif',
-            'category_filter' => 'umum',
-            'status_filter' => 'active',
-        ],
+    $mMgmt = $memberManagement ?? [];
+    $superMembers = $mMgmt['rows'] ?? [];
+    $mPaginator = $mMgmt['paginator'] ?? null;
+    $mStats = $mMgmt['stats'] ?? [
+        'total' => count($superMembers),
+        'active' => count($superMembers),
+        'verified' => count($superMembers),
+        'pending_verify' => 0,
+        'suspended' => 0,
+        'dosen_peneliti' => 0,
+        'reguler' => count($superMembers),
     ];
-
-    // Merge members dynamically from $lib->users
-    $existingNias = array_column($superMembers, 'nia');
-    foreach (($lib->users ?? []) as $uRow) {
-        if (($uRow['role'] ?? '') === 'member' && !in_array($uRow['code'] ?? '', $existingNias)) {
-            $code = $uRow['code'] ?? ('MBR-'.rand(1000,9999));
-            $initials = strtoupper(substr($uRow['name'] ?? 'U', 0, 2));
-            $superMembers[] = [
-                'name' => $uRow['name'] ?? 'Anggota Baru',
-                'nia' => $code,
-                'nik_masked' => !empty($uRow['nik']) ? substr($uRow['nik'], 0, 8).'****'.substr($uRow['nik'], -4) : '31740924****0099',
-                'category_title' => $uRow['category'] ?? 'Umum / Reguler',
-                'category_verified' => ($uRow['status'] ?? 'active') === 'active',
-                'quota_desc' => 'Kuota: '.($uRow['quota'] ?? 3).' Buku',
-                'repo_desc' => 'Katalog Sirkulasi Biasa',
-                'status_type' => ($uRow['status'] ?? 'active') === 'active' ? 'active' : 'freeze',
-                'status_label' => ($uRow['status'] ?? 'active') === 'active' ? 'Aktif' : 'Nonaktif',
-                'status_sub' => 'Terdaftar di Basis Data',
-                'last_session' => 'Baru Saja',
-                'last_location' => 'Portal Inovexa',
-                'avatar' => $initials,
-                'avatar_class' => 'member-avatar-mint',
-                'selected' => false,
-                'email' => $uRow['email'] ?? '',
-                'phone' => $uRow['phone'] ?? '+62 812-xxxx-xxxx',
-                'valid_until' => '31 Des 2027',
-                'limit_books' => ($uRow['quota'] ?? 3).' Buku',
-                'repo_access' => 'Standar OPAC',
-                'dispensation' => 'Nonaktif',
-                'category_filter' => str_contains(strtolower($uRow['category'] ?? ''), 'dosen') ? 'dosen' : (str_contains(strtolower($uRow['category'] ?? ''), 'mahasiswa') ? 'mahasiswa' : 'umum'),
-                'status_filter' => ($uRow['status'] ?? 'active') === 'active' ? 'active' : 'freeze',
-            ];
-        }
-    }
+    $mFilters = $mMgmt['filters'] ?? ['q' => '', 'category' => 'all', 'status' => 'all', 'sort' => 'latest', 'per_page' => 5];
+    $firstMember = $superMembers[0] ?? null;
+    $recentAudits = array_slice($lib->auditLogs ?? [], 0, 3);
 @endphp
 
 <div class="super-member-page">
@@ -197,96 +48,90 @@
         </div>
         <div class="super-member-header-actions">
             <button type="button" class="btn-member-outline" onclick="exportSuperMembersCsv()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <x-icon name="download" size="13"/>
                 <span>Ekspor Basis Data (.CSV / XLSX)</span>
             </button>
             <button type="button" class="btn-member-outline" onclick="openModal('modal-audit-pdp')">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                <x-icon name="shield-check" size="13"/>
                 <span>Audit Kepatuhan PDP</span>
             </button>
             <button type="button" class="btn-member-primary" onclick="openModal('modal-register-master-member')">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-                <span>+ Daftarkan Anggota Baru (Master)</span>
+                <x-icon name="plus" size="14"/>
+                <span>Daftarkan Anggota Baru (Master)</span>
             </button>
         </div>
     </div>
 
-    {{-- Top Stats 4-Grid --}}
+    {{-- Top Stats 4-Grid (Real DB Stats) --}}
     <div class="super-member-stats-grid">
-        {{-- Card 1: Total Anggota --}}
         <div class="super-member-stat-card">
             <div class="super-member-stat-top">
                 <span class="super-member-stat-label">Total Anggota Terdaftar</span>
                 <div class="super-member-stat-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <x-icon name="users" size="16"/>
                 </div>
             </div>
             <div class="super-member-stat-val-row">
-                <span class="super-member-stat-val">2.450</span>
-                <span class="super-member-stat-subbadge">+12 pekan ini</span>
+                <span class="super-member-stat-val">{{ number_format($mStats['total'], 0, ',', '.') }}</span>
+                <span class="super-member-stat-subbadge">Basis Data Aktif</span>
             </div>
             <div class="super-member-stat-breakdown">
-                <span>1.890 Reguler</span>
-                <span>•</span>
-                <span>518 Peneliti</span>
-                <span>•</span>
-                <span>42 Staf</span>
+                <span>{{ $mStats['reguler'] }} Reguler / Mhs</span>
+                <span>&bull;</span>
+                <span>{{ $mStats['dosen_peneliti'] }} Dosen / Peneliti</span>
             </div>
         </div>
 
-        {{-- Card 2: Status Direktori Aktif --}}
         <div class="super-member-stat-card">
             <div class="super-member-stat-top">
                 <span class="super-member-stat-label">Status Direktori Aktif</span>
                 <div class="super-member-stat-icon" style="background:#dcfce7;color:#15803d">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+                    <x-icon name="circle-check" size="16"/>
                 </div>
             </div>
             <div class="super-member-stat-val-row">
-                <span class="super-member-stat-val">2.405</span>
-                <span class="super-member-stat-unit">98.2% Lolos Verifikasi</span>
+                <span class="super-member-stat-val">{{ number_format($mStats['active'], 0, ',', '.') }}</span>
+                <span class="super-member-stat-unit">{{ $mStats['total'] > 0 ? round(($mStats['active'] / $mStats['total']) * 100, 1) : 100 }}% Aktif</span>
             </div>
             <div class="super-member-stat-breakdown">
-                <span class="stat-tag-orange">28 Menunggu KTM</span>
-                <span>•</span>
-                <span class="stat-tag-red"><span class="stat-dot-red"></span> 17 Sanksi/Freeze</span>
+                <span class="stat-tag-orange">{{ $mStats['pending_verify'] }} Menunggu KTM</span>
+                <span>&bull;</span>
+                <span class="stat-tag-red"><span class="stat-dot-red"></span> {{ $mStats['suspended'] }} Nonaktif / Freeze</span>
             </div>
         </div>
 
-        {{-- Card 3: Utilisasi Kartu Digital NFC --}}
         <div class="super-member-stat-card">
             <div class="super-member-stat-top">
                 <span class="super-member-stat-label">Utilisasi Kartu Digital NFC</span>
                 <div class="super-member-stat-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <x-icon name="credit-card" size="16"/>
                 </div>
             </div>
             <div class="super-member-stat-val-row">
-                <span class="super-member-stat-val">2.180</span>
+                <span class="super-member-stat-val">{{ number_format($mStats['verified'], 0, ',', '.') }}</span>
                 <span class="super-member-stat-unit">Smart Card Aktif</span>
             </div>
             <div class="super-member-stat-breakdown">
-                <span>89% Sinkron Mobile Pass</span>
-                <span>•</span>
-                <span>0 Anomali Kloning</span>
+                <span>Terintegrasi Portal Anggota</span>
+                <span>&bull;</span>
+                <span>0 Anomali</span>
             </div>
         </div>
 
-        {{-- Card 4: Kepatuhan UU PDP --}}
         <div class="super-member-stat-card">
             <div class="super-member-stat-top">
                 <span class="super-member-stat-label">Kepatuhan UU PDP (Privasi)</span>
                 <div class="super-member-stat-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <x-icon name="lock" size="16"/>
                 </div>
             </div>
             <div class="super-member-stat-val-row">
                 <span class="super-member-stat-val" style="font-size:20px">AES-256</span>
-                <span class="super-member-stat-unit">100% Enkripsi GCM</span>
+                <span class="super-member-stat-unit">100% Terproteksi</span>
             </div>
             <div class="super-member-stat-breakdown">
                 <span>NIK &amp; Kontak Masked</span>
-                <span>•</span>
+                <span>&bull;</span>
                 <span style="color:#059669;font-weight:600">Audit Trail Aktif</span>
             </div>
         </div>
@@ -298,77 +143,113 @@
         {{-- Kolom Kiri: Tabel & Kontrol Anggota --}}
         <div class="super-member-main-col">
 
-            {{-- Filter & Search Toolbar --}}
-            <div class="super-member-toolbar">
+            @if($errors->any())
+                <div style="background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:12px;display:flex;align-items:center;gap:8px">
+                    <x-icon name="triangle-alert" size="14"/>
+                    <span>{{ $errors->first() }}</span>
+                </div>
+            @endif
+
+            {{-- Filter & Search Toolbar (Server-Side DB Query) --}}
+            <form method="GET" action="{{ route('dashboard', 'mem') }}" class="super-member-toolbar">
+                <input type="hidden" name="per_page" value="{{ $mFilters['per_page'] }}">
                 <div class="super-member-search-box">
                     <span class="super-member-search-icon"><x-icon name="search"/></span>
-                    <input type="text" id="member-search-input" class="super-member-search-input" placeholder="Cari berdasarkan NIK, NIA, nama lengkap, atau email SSO..." onkeyup="filterSuperMembersTable()">
+                    <input type="text" name="q" id="member-search-input" value="{{ $mFilters['q'] }}" class="super-member-search-input" placeholder="Cari berdasarkan NIK, NIA, nama lengkap, telepon, atau email...">
                 </div>
-                <select id="member-category-filter" class="super-member-select" onchange="filterSuperMembersTable()">
-                    <option value="all">Kategori: Semua</option>
-                    <option value="dosen">Dosen / Peneliti</option>
-                    <option value="mahasiswa">Mahasiswa Kampus</option>
-                    <option value="umum">Masyarakat Umum</option>
+                <select name="category" id="member-category-filter" class="super-member-select" onchange="this.form.submit()">
+                    <option value="all" {{ $mFilters['category'] === 'all' ? 'selected' : '' }}>Kategori: Semua</option>
+                    <option value="dosen" {{ $mFilters['category'] === 'dosen' ? 'selected' : '' }}>Dosen / Peneliti</option>
+                    <option value="mahasiswa" {{ $mFilters['category'] === 'mahasiswa' ? 'selected' : '' }}>Mahasiswa Kampus</option>
+                    <option value="umum" {{ $mFilters['category'] === 'umum' ? 'selected' : '' }}>Masyarakat Umum</option>
+                    <option value="peneliti" {{ $mFilters['category'] === 'peneliti' ? 'selected' : '' }}>Peneliti Tamu</option>
                 </select>
-                <select id="member-status-filter" class="super-member-select" onchange="filterSuperMembersTable()">
-                    <option value="all">Status: Semua</option>
-                    <option value="active">Aktif Terverifikasi</option>
-                    <option value="verify">Perlu Validasi KTM</option>
-                    <option value="freeze">Freeze / Terkunci</option>
+                <select name="status" id="member-status-filter" class="super-member-select" onchange="this.form.submit()">
+                    <option value="all" {{ $mFilters['status'] === 'all' ? 'selected' : '' }}>Status: Semua</option>
+                    <option value="active" {{ $mFilters['status'] === 'active' ? 'selected' : '' }}>Aktif Terverifikasi</option>
+                    <option value="verify" {{ $mFilters['status'] === 'verify' ? 'selected' : '' }}>Perlu Validasi KTM</option>
+                    <option value="freeze" {{ $mFilters['status'] === 'freeze' ? 'selected' : '' }}>Nonaktif / Freeze</option>
                 </select>
-            </div>
+                <button type="submit" class="btn-member-outline" style="padding:7px 14px">Cari</button>
+                @if($mFilters['q'] !== '' || $mFilters['category'] !== 'all' || $mFilters['status'] !== 'all')
+                    <a href="{{ route('dashboard', 'mem') }}" class="btn-member-outline" style="text-decoration:none;padding:7px 12px">Reset</a>
+                @endif
+            </form>
 
             {{-- Batch Action Bar --}}
-            <div class="super-member-bulkbar">
+            <form method="POST" action="{{ route('super.member.bulk') }}" id="bulk-members-form" class="super-member-bulkbar">
+                @csrf
+                <input type="hidden" name="action" id="bulk-members-action" value="">
+                <div id="bulk-members-inputs"></div>
                 <div class="super-member-bulk-left">
                     <input type="checkbox" id="check-all-members" style="width:15px;height:15px;accent-color:#0f172a" onchange="toggleSelectAllSuperMembers(this)">
-                    <span id="bulk-members-count">Pilih Semua di Halaman (5 dipilih)</span>
+                    <span id="bulk-members-count">Pilih Semua di Halaman</span>
                 </div>
                 <div class="super-member-bulk-actions">
-                    <button type="button" class="btn-member-bulk" onclick="toast('Kredensial aktivasi smart card berhasil dikirim ulang ke kontak anggota.')">
-                        <span><x-icon name="mail"/></span> Kirim Kredensial Ulang
+                    <button type="button" class="btn-member-bulk" onclick="submitBulkMembers('activate')">
+                        <span><x-icon name="circle-check"/></span> Aktifkan Terpilih
                     </button>
-                    <button type="button" class="btn-member-bulk-danger" onclick="toast('Anggota terpilih telah dibekukan sementara dari transaksi sirkulasi.')">
+                    <button type="button" class="btn-member-bulk-danger" onclick="submitBulkMembers('suspend')">
                         <span><x-icon name="snowflake"/></span> Bekukan Sementara
                     </button>
-                    <button type="button" class="btn-member-bulk" onclick="toast('Limit kuota peminjaman berhasil dibuka (Super Admin Override).')">
+                    <button type="button" class="btn-member-bulk" onclick="submitBulkMembers('bypass_quota')">
                         <span><x-icon name="zap"/></span> Bypass Limit Kuota
                     </button>
                 </div>
-            </div>
+            </form>
 
             {{-- Tabel Direktori Anggota --}}
             <div class="super-member-table-card">
                 <table class="super-member-table" id="super-members-table">
                     <thead>
                         <tr>
-                            <th style="width: 32%">ANGGOTA &amp; IDENTITAS</th>
-                            <th style="width: 25%">KATEGORI &amp; KUOTA</th>
-                            <th style="width: 22%">STATUS KEPATUHAN</th>
-                            <th style="width: 21%">SESI TERAKHIR</th>
+                            <th style="width: 30%">ANGGOTA &amp; IDENTITAS</th>
+                            <th style="width: 23%">KATEGORI &amp; KUOTA</th>
+                            <th style="width: 21%">STATUS KEPATUHAN</th>
+                            <th style="width: 26%">SESI &amp; AKSI</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($superMembers as $m)
-                        <tr class="super-member-row {{ !empty($m['selected']) ? 'selected-row' : '' }}"
-                            data-name="{{ strtolower($m['name']) }}"
-                            data-nia="{{ strtolower($m['nia']) }}"
-                            data-nik="{{ strtolower($m['nik_masked']) }}"
-                            data-category="{{ $m['category_filter'] }}"
-                            data-status="{{ $m['status_filter'] }}"
-                            onclick="inspectSuperMember('{{ addslashes($m['name']) }}', '{{ addslashes($m['nia']) }}', '{{ addslashes($m['nik_masked']) }}', '{{ addslashes($m['email']) }}', '{{ addslashes($m['phone']) }}', '{{ addslashes($m['category_title']) }}', '{{ addslashes($m['valid_until']) }}', '{{ addslashes($m['limit_books']) }}', '{{ addslashes($m['repo_access']) }}', '{{ addslashes($m['dispensation']) }}')">
-                            
+                        @forelse($superMembers as $idx => $m)
+                        @php
+                            $targetId = $m['db_id'] ?? $m['nia'];
+                            $memberJson = json_encode([
+                                'db_id' => $m['db_id'] ?? '',
+                                'name' => $m['name'],
+                                'nia' => $m['nia'],
+                                'nik_raw' => $m['nik_raw'] ?? '',
+                                'nik_masked' => $m['nik_masked'],
+                                'email' => $m['email'],
+                                'phone' => $m['phone'] === '-' ? '' : $m['phone'],
+                                'address' => $m['address'] ?? '',
+                                'category' => $m['category_filter'],
+                                'category_title' => $m['category_title'],
+                                'borrow_quota' => $m['borrow_quota'] ?? 3,
+                                'limit_books' => $m['limit_books'],
+                                'repo_access' => $m['repo_access'],
+                                'dispensation' => $m['dispensation'],
+                                'status' => $m['on'] ? 'active' : 'suspended',
+                                'status_label' => $m['status_label'],
+                                'valid_until' => $m['valid_until'],
+                                'valid_until_raw' => $m['valid_until_raw'] ?? '',
+                                'reg_date' => $m['reg_date'] ?? '',
+                                'active_loans_count' => $m['active_loans_count'] ?? 0,
+                                'target_id' => $targetId,
+                            ], JSON_HEX_APOS | JSON_HEX_QUOT);
+                        @endphp
+                        <tr class="super-member-row {{ $idx === 0 ? 'selected-row' : '' }}"
+                            onclick='inspectSuperMemberObj({!! $memberJson !!})'>
                             {{-- Kolom 1: Anggota & Identitas --}}
                             <td>
                                 <div class="col-member-identity">
-                                    <input type="checkbox" class="super-member-checkbox" {{ !empty($m['selected']) ? 'checked' : '' }} onclick="event.stopPropagation(); updateSuperMemberCount();">
+                                    <input type="checkbox" class="super-member-checkbox" value="{{ $m['db_id'] ?? '' }}" onclick="event.stopPropagation(); updateSuperMemberCount();">
                                     <div class="member-avatar-circle {{ $m['avatar_class'] }}">
                                         <span>{{ $m['avatar'] }}</span>
                                     </div>
                                     <div class="member-name-block">
                                         <span class="member-name-text">{{ $m['name'] }}</span>
                                         <span class="member-code-sub">NIA: {{ $m['nia'] }}</span>
-                                        <span class="member-code-sub">NIK: {{ $m['nik_masked'] }}</span>
+                                        <span class="member-code-sub">{{ $m['email'] }}</span>
                                     </div>
                                 </div>
                             </td>
@@ -378,7 +259,7 @@
                                 <div class="member-cat-title">
                                     <span>{{ $m['category_title'] }}</span>
                                     @if(!empty($m['category_verified']))
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <x-icon name="check" size="12" style="color:#059669"/>
                                     @endif
                                 </div>
                                 <div class="member-quota-sub {{ !empty($m['quota_warn']) ? 'member-quota-warn' : '' }}">{{ $m['quota_desc'] }}</div>
@@ -389,17 +270,17 @@
                             <td>
                                 @if($m['status_type'] === 'active_verified' || $m['status_type'] === 'active')
                                     <span class="compliance-pill compliance-pill-green">
-                                        <span style="font-size:8px">●</span>
+                                        <span style="width:6px;height:6px;border-radius:50%;background:#15803d;display:inline-block"></span>
                                         <span>{{ $m['status_label'] }}</span>
                                     </span>
                                 @elseif($m['status_type'] === 'verify')
                                     <span class="compliance-pill compliance-pill-amber">
-                                        <span><x-icon name="triangle-alert"/></span>
+                                        <x-icon name="triangle-alert" size="12"/>
                                         <span>{{ $m['status_label'] }}</span>
                                     </span>
                                 @else
                                     <span class="compliance-pill compliance-pill-red">
-                                        <span><x-icon name="ban"/></span>
+                                        <x-icon name="ban" size="12"/>
                                         <span>{{ $m['status_label'] }}</span>
                                     </span>
                                 @endif
@@ -409,88 +290,111 @@
                             {{-- Kolom 4: Sesi Terakhir & Aksi --}}
                             <td>
                                 <div class="session-time">{{ $m['last_session'] }}</div>
-                                <div class="session-location" style="margin-bottom:6px">{{ $m['last_location'] }}</div>
-                                <div style="display:flex;gap:4px;justify-content:flex-start;align-items:center" onclick="event.stopPropagation()">
-                                    @if($m['status_type'] === 'verify')
-                                    <form action="{{ route('super.member.verify', $m['nia']) }}" method="POST" style="display:inline;margin:0">
+                                <div class="session-location" style="margin-bottom:6px">NIK: {{ $m['nik_masked'] }}</div>
+                                <div style="display:flex;gap:4px;justify-content:flex-start;align-items:center;flex-wrap:wrap" onclick="event.stopPropagation()">
+                                    <button type="button" class="btn-member-bulk" style="padding:3px 6px;font-size:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px" onclick='openSuperDetailModal({!! $memberJson !!})' title="Lihat Detail Anggota">
+                                        <x-icon name="eye" size="11"/>
+                                    </button>
+                                    <button type="button" class="btn-member-bulk" style="padding:3px 6px;font-size:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px" onclick='openSuperEditModal({!! $memberJson !!})' title="Edit Data Anggota">
+                                        <x-icon name="pencil" size="11"/>
+                                    </button>
+                                    <form action="{{ route('super.member.toggle', $targetId) }}" method="POST" style="display:inline;margin:0">
                                         @csrf
-                                        <button type="submit" class="btn-member-bulk" style="padding:2px 7px;font-size:10px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:4px;cursor:pointer" title="Verifikasi KTM Sekarang">✓ Verifikasi</button>
+                                        <button type="submit" class="btn-member-bulk" style="padding:3px 6px;font-size:10px;background:{{ $m['on'] ? '#fef3c7' : '#dcfce7' }};color:{{ $m['on'] ? '#92400e' : '#166534' }};border:1px solid {{ $m['on'] ? '#fde68a' : '#86efac' }};border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px" title="{{ $m['on'] ? 'Nonaktifkan / Suspend Akun' : 'Aktifkan Akun' }}">
+                                            <x-icon name="{{ $m['on'] ? 'lock' : 'check' }}" size="11"/>
+                                        </button>
+                                    </form>
+                                    @if($m['status_type'] === 'verify')
+                                    <form action="{{ route('super.member.verify', $targetId) }}" method="POST" style="display:inline;margin:0">
+                                        @csrf
+                                        <button type="submit" class="btn-member-bulk" style="padding:3px 6px;font-size:10px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px" title="Verifikasi KTM Sekarang">
+                                            <x-icon name="shield-check" size="11"/>
+                                        </button>
                                     </form>
                                     @endif
-                                    <button type="button" class="btn-member-bulk" style="padding:2px 7px;font-size:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer" onclick="openQuotaModalFor('{{ addslashes($m['nia']) }}', '{{ addslashes($m['limit_books']) }}', '{{ addslashes($m['repo_access']) }}', '{{ addslashes($m['dispensation']) }}')" title="Ubah Kuota">⚙ Kuota</button>
-                                    <form action="{{ route('super.member.delete', $m['nia']) }}" method="POST" style="display:inline;margin:0" onsubmit="return confirm('Hapus data anggota {{ addslashes($m['name']) }} ({{ $m['nia'] }})?')">
+                                    <button type="button" class="btn-member-bulk" style="padding:3px 6px;font-size:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:3px" onclick="openQuotaModalFor('{{ addslashes($m['nia']) }}', '{{ addslashes($m['limit_books']) }}', '{{ addslashes($m['repo_access']) }}', '{{ addslashes($m['dispensation']) }}')" title="Ubah Kuota">
+                                        <x-icon name="sliders" size="11"/>
+                                    </button>
+                                    <form action="{{ route('super.member.delete', $targetId) }}" method="POST" style="display:inline;margin:0" onsubmit="return confirm('Hapus data anggota {{ addslashes($m['name']) }} ({{ $m['nia'] }})?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn-member-bulk-danger" style="padding:2px 6px;font-size:10px;background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:4px;cursor:pointer" title="Hapus Anggota">✕</button>
+                                        <button type="submit" class="btn-member-bulk-danger" style="padding:3px 6px;font-size:10px;background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center" title="Hapus Anggota">
+                                            <x-icon name="trash" size="11"/>
+                                        </button>
                                     </form>
                                 </div>
                             </td>
                         </tr>
-                        @endforeach
+                        @empty
+                        <tr>
+                            <td colspan="4" style="text-align:center;padding:28px;color:#64748b">
+                                Tidak ada data anggota yang cocok dengan pencarian atau filter Anda.
+                            </td>
+                        </tr>
+                        @endforelse
                     </tbody>
                 </table>
 
-                {{-- Pagination Footer Persis Figma --}}
+                {{-- Pagination Footer Real DB --}}
                 <div class="super-member-table-footer">
-                    <span>Menampilkan 5 dari 2.450 anggota terdaftar di direktori</span>
-                    <div style="display:flex;align-items:center;gap:12px">
-                        <span style="color:#64748b;font-size:11px">Baris per halaman: <b>5 <x-icon name="chevron-down"/></b></span>
-                        <div class="super-users-pagination">
-                            <button type="button" class="btn-page" onclick="toast('Halaman pertama')"><x-icon name="chevron-left"/></button>
-                            <button type="button" class="btn-page active">1</button>
-                            <button type="button" class="btn-page" onclick="toast('Menuju halaman 2')">2</button>
-                            <button type="button" class="btn-page" onclick="toast('Menuju halaman 3')">3</button>
-                            <span class="page-dots">...</span>
-                            <button type="button" class="btn-page" onclick="toast('Menuju halaman 490')">490</button>
-                            <button type="button" class="btn-page" onclick="toast('Menuju halaman berikutnya')"><x-icon name="chevron-right"/></button>
+                    @if($mPaginator)
+                        <span>Menampilkan {{ $mPaginator->firstItem() ?? 0 }}–{{ $mPaginator->lastItem() ?? 0 }} dari {{ $mPaginator->total() }} anggota terdaftar (Halaman {{ $mPaginator->currentPage() }} / {{ $mPaginator->lastPage() }})</span>
+                        <div style="display:flex;align-items:center;gap:12px">
+                            <form method="GET" action="{{ route('dashboard', 'mem') }}" style="display:inline-flex;align-items:center;gap:6px;margin:0">
+                                <input type="hidden" name="q" value="{{ $mFilters['q'] }}">
+                                <input type="hidden" name="category" value="{{ $mFilters['category'] }}">
+                                <input type="hidden" name="status" value="{{ $mFilters['status'] }}">
+                                <span style="color:#64748b;font-size:11px">Baris per halaman:</span>
+                                <select name="per_page" onchange="this.form.submit()" style="border:1px solid #cbd5e1;border-radius:6px;padding:3px 6px;font-size:11px;background:#fff">
+                                    <option value="5" {{ (int) $mFilters['per_page'] === 5 ? 'selected' : '' }}>5</option>
+                                    <option value="10" {{ (int) $mFilters['per_page'] === 10 ? 'selected' : '' }}>10</option>
+                                    <option value="25" {{ (int) $mFilters['per_page'] === 25 ? 'selected' : '' }}>25</option>
+                                </select>
+                            </form>
+                            <div class="super-users-pagination">
+                                @if($mPaginator->onFirstPage())
+                                    <span class="btn-page" style="opacity:.45;pointer-events:none"><x-icon name="chevron-left"/></span>
+                                @else
+                                    <a href="{{ $mPaginator->previousPageUrl() }}" class="btn-page" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center" aria-label="Halaman Sebelumnya"><x-icon name="chevron-left"/></a>
+                                @endif
+
+                                @for($p = 1; $p <= $mPaginator->lastPage(); $p++)
+                                    <a href="{{ $mPaginator->url($p) }}" class="btn-page {{ $mPaginator->currentPage() === $p ? 'active' : '' }}" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">{{ $p }}</a>
+                                @endfor
+
+                                @if($mPaginator->hasMorePages())
+                                    <a href="{{ $mPaginator->nextPageUrl() }}" class="btn-page" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center" aria-label="Halaman Berikutnya"><x-icon name="chevron-right"/></a>
+                                @else
+                                    <span class="btn-page" style="opacity:.45;pointer-events:none"><x-icon name="chevron-right"/></span>
+                                @endif
+                            </div>
                         </div>
-                    </div>
+                    @endif
                 </div>
             </div>
 
-            {{-- Jejak Audit Terakhir Tata Kelola Anggota (Figma Node 285-2) --}}
+            {{-- Jejak Audit Terakhir Tata Kelola Anggota (Live dari Audit Log) --}}
             <div class="super-member-audit-section">
                 <div class="super-member-audit-header">
                     <div class="super-member-audit-title">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <x-icon name="clock" size="15"/>
                         <span>Jejak Audit Terakhir Tata Kelola Anggota</span>
                     </div>
-                    <a href="javascript:void(0)" class="super-member-audit-link" onclick="toast('Membuka seluruh log jejak audit tata kelola anggota...')">Lihat Seluruh Log Keamanan</a>
+                    <a href="{{ route('dashboard', 'sys') }}" class="super-member-audit-link">Lihat Seluruh Log Keamanan</a>
                 </div>
 
                 <div class="super-member-audit-grid">
-                    {{-- Log Card 1 --}}
+                    @foreach($recentAudits as $aLog)
                     <div class="super-member-audit-card">
                         <div class="super-member-audit-top">
-                            <span class="super-member-audit-actor">Super Admin [Ari]</span>
-                            <span class="super-member-audit-time">10m lalu</span>
+                            <span class="super-member-audit-actor">{{ $aLog['actor'] ?? 'Sistem' }}</span>
+                            <span class="super-member-audit-time">{{ $aLog['timestamp'] ?? 'Baru saja' }}</span>
                         </div>
                         <div class="super-member-audit-text">
-                            Override kuota peminjaman anggota Dr. Siti Rahmawati menjadi 10 buku.
+                            {{ $aLog['desc'] ?? $aLog['action'] ?? '' }}
                         </div>
                     </div>
-
-                    {{-- Log Card 2 --}}
-                    <div class="super-member-audit-card">
-                        <div class="super-member-audit-top">
-                            <span class="super-member-audit-actor">Sistem Sirkulasi Daemon</span>
-                            <span class="super-member-audit-time">42m lalu</span>
-                        </div>
-                        <div class="super-member-audit-text">
-                            Pembekuan otomatis akun Ahmad Fauzi (Keterlambatan &gt; 14 hari + denda).
-                        </div>
-                    </div>
-
-                    {{-- Log Card 3 --}}
-                    <div class="super-member-audit-card">
-                        <div class="super-member-audit-top">
-                            <span class="super-member-audit-actor">Sync Gateway Kemendikbud</span>
-                            <span class="super-member-audit-time">02:15 WIB</span>
-                        </div>
-                        <div class="super-member-audit-text">
-                            Verifikasi massal status NIDN/NIM aktif 42 mahasiswa dan 8 staf pengajar.
-                        </div>
-                    </div>
+                    @endforeach
                 </div>
             </div>
 
@@ -504,7 +408,7 @@
                     <span class="badge-root-focused">Root Focused</span>
                 </div>
 
-                {{-- Digital Member Card Widget (Kartu Anggota Digital Nasional) --}}
+                {{-- Digital Member Card Widget --}}
                 <div class="member-digital-card">
                     <div class="card-top-row">
                         <div>
@@ -512,7 +416,7 @@
                             <div class="card-brand-sub">Kartu Anggota Digital Nasional</div>
                         </div>
                         <div class="card-nfc-wave">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14.93-4"/><path d="M7.5 12a4.5 4.5 0 0 1 8.52-2"/><circle cx="12" cy="12" r="1.5"/></svg>
+                            <x-icon name="radio" size="20"/>
                         </div>
                     </div>
 
@@ -522,16 +426,16 @@
                     </div>
 
                     <div class="card-user-label">NAMA LENGKAP PEMUSTAKA</div>
-                    <div class="card-user-name" id="card-member-name">Dr. Siti Rahmawati, M.Sc.</div>
+                    <div class="card-user-name" id="card-member-name">{{ $firstMember['name'] ?? 'Belum ada anggota' }}</div>
 
                     <div class="card-bottom-row">
                         <div>
                             <div style="font-size:7.5px;color:#94a3b8">Nomor Induk Anggota (NIA)</div>
-                            <b id="card-member-nia" style="font-family:monospace">INX-2026-07719</b>
+                            <b id="card-member-nia" style="font-family:monospace">{{ $firstMember['nia'] ?? '-' }}</b>
                         </div>
                         <div style="text-align:right">
                             <div style="font-size:7.5px;color:#94a3b8">Berlaku Hingga</div>
-                            <b id="card-member-valid">31 Des 2027</b>
+                            <b id="card-member-valid">{{ $firstMember['valid_until'] ?? '-' }}</b>
                         </div>
                     </div>
                 </div>
@@ -540,23 +444,23 @@
                 <div class="privacy-meta-box">
                     <div class="privacy-meta-row" style="margin-bottom:4px">
                         <b>Kredensial &amp; Privasi Terenkripsi</b>
-                        <span class="badge-pdp-valid"><x-icon name="lock"/> PDP Valid</span>
+                        <span class="badge-pdp-valid"><x-icon name="lock" size="11"/> PDP Valid</span>
                     </div>
                     <div class="privacy-meta-row">
                         <span>NIK (Disamarkan):</span>
-                        <b class="privacy-meta-val" id="meta-member-nik">31740924••••0003</b>
+                        <b class="privacy-meta-val" id="meta-member-nik">{{ $firstMember['nik_masked'] ?? '-' }}</b>
                     </div>
                     <div class="privacy-meta-row">
                         <span>Email Institusi:</span>
-                        <b class="privacy-meta-val" id="meta-member-email">siti.rahmawati@ui.ac.id</b>
+                        <b class="privacy-meta-val" id="meta-member-email">{{ $firstMember['email'] ?? '-' }}</b>
                     </div>
                     <div class="privacy-meta-row">
                         <span>WhatsApp Terverifikasi:</span>
-                        <b class="privacy-meta-val" id="meta-member-phone">+62 812-99••-•891</b>
+                        <b class="privacy-meta-val" id="meta-member-phone">{{ $firstMember['phone'] ?? '-' }}</b>
                     </div>
                     <div class="privacy-meta-row">
                         <span>Kategori Hak:</span>
-                        <span style="background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:3px;font-weight:700;font-size:10px" id="meta-member-cat">Dosen / Peneliti</span>
+                        <span style="background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:3px;font-weight:700;font-size:10px" id="meta-member-cat">{{ $firstMember['category_title'] ?? '-' }}</span>
                     </div>
                 </div>
 
@@ -573,8 +477,8 @@
                             <span class="override-item-sub">Standar umum: 3 eksemplar</span>
                         </div>
                         <span class="override-badge-pill" id="meta-member-limit">
-                            <b id="override-limit-val">10 Buku</b>
-                            <span style="font-size:10px;cursor:pointer" onclick="openModal('modal-member-quota-override')"><x-icon name="pencil"/></span>
+                            <b id="override-limit-val">{{ $firstMember['limit_books'] ?? '3 Buku' }}</b>
+                            <span style="font-size:10px;cursor:pointer" onclick="openModal('modal-member-quota-override')"><x-icon name="pencil" size="11"/></span>
                         </span>
                     </div>
 
@@ -583,7 +487,7 @@
                             <span class="override-item-name">Repositori Riset Langka</span>
                             <span class="override-item-sub">Akses manuskrip &amp; arsip terbatas</span>
                         </div>
-                        <span class="override-badge-pill override-badge-green" id="meta-member-repo">Diizinkan (Full)</span>
+                        <span class="override-badge-pill override-badge-green" id="meta-member-repo">{{ $firstMember['repo_access'] ?? 'Standar OPAC' }}</span>
                     </div>
 
                     <div class="override-item">
@@ -591,39 +495,38 @@
                             <span class="override-item-name">Dispensasi Denda Keterlambatan</span>
                             <span class="override-item-sub">Bebas penalti harian sirkulasi</span>
                         </div>
-                        <span class="override-badge-pill" id="meta-member-dispense" style="color:#64748b">Nonaktif (Standar)</span>
+                        <span class="override-badge-pill" id="meta-member-dispense" style="color:#64748b">{{ $firstMember['dispensation'] ?? 'Nonaktif (Standar)' }}</span>
                     </div>
                 </div>
 
                 {{-- Tombol Aksi Override & Kontrol Akun --}}
                 <button type="button" class="btn-sidebar-override-main" onclick="openModal('modal-member-quota-override')">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .69.21 1.33.57 1.87z"/></svg>
+                    <x-icon name="settings" size="13"/>
                     <span>Ubah Kebijakan Hak Kuota Anggota</span>
                 </button>
 
                 <div class="sidebar-action-subrow">
-                    <form id="freeze-member-form" action="{{ route('super.member.toggle', $superMembers[0]['nia'] ?? 'INX-2026-07719') }}" method="POST" style="flex:1">
+                    <form id="freeze-member-form" action="{{ route('super.member.toggle', $firstMember['db_id'] ?? ($firstMember['nia'] ?? '0')) }}" method="POST" style="flex:1">
                         @csrf
                         <button type="submit" class="btn-sub-freeze" style="width:100%" onclick="return confirm('Ubah status keaktifan / pembekuan akun anggota ini?')">
-                            <span><x-icon name="lock"/></span> Bekukan / Aktifkan
+                            <x-icon name="lock" size="12"/> <span id="sidebar-freeze-text">{{ ($firstMember['on'] ?? true) ? 'Bekukan Akun' : 'Aktifkan Akun' }}</span>
                         </button>
                     </form>
                     <a href="{{ route('dashboard', 'sys') }}" class="btn-sub-log" style="flex:1;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px">
-                        <span><x-icon name="scroll-text"/></span> Lihat Audit Log
+                        <x-icon name="scroll-text" size="12"/> <span>Lihat Audit Log</span>
                     </a>
                 </div>
 
             </div>
 
-            {{-- Integritas Direktori Anggota (Figma Node 285-2 Right Sidebar) --}}
             <div class="member-integrity-card">
                 <div class="member-integrity-header">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    <x-icon name="shield-check" size="15"/>
                     <span>Integritas Direktori Anggota</span>
                 </div>
                 <div class="member-integrity-list">
                     <div class="member-integrity-row">
-                        <span class="member-integrity-label">Sinkronisasi PDDikti &amp; Dukcapil</span>
+                        <span class="member-integrity-label">Sinkronisasi Basis Data Terpadu</span>
                         <span class="member-integrity-val member-integrity-val-green">
                             <span class="integrity-dot-connected"></span>
                             <span>Terhubung Real-Time</span>
@@ -640,10 +543,9 @@
                 </div>
             </div>
 
-            {{-- Cold Storage Notice Box --}}
             <div class="member-cold-storage-box">
                 <div class="cold-storage-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+                    <x-icon name="archive" size="16"/>
                 </div>
                 <div class="cold-storage-text">
                     Data anggota yang berstatus tidak aktif lebih dari 24 bulan akan diajukan ke proses arsip dingin (cold storage) secara otomatis sesuai protokol privasi perpustakaan daerah.
@@ -653,10 +555,10 @@
 
     </div>
 
-    {{-- Standar Tata Kelola Perlindungan Data Pribadi Full Width Banner (Figma Node 285-2 Bottom) --}}
+    {{-- Standar Tata Kelola Perlindungan Data Pribadi Full Width Banner --}}
     <div class="super-member-footer-banner">
         <div class="footer-banner-left">
-            <svg class="footer-banner-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <x-icon name="shield-check" size="18" class="footer-banner-icon"/>
             <span>
                 <b>Standar Tata Kelola Perlindungan Data Pribadi (UU PDP No. 27/2022) &amp; ISO 27001:</b> Seluruh data identitas kependudukan pemustaka disimpan dengan enkripsi end-to-end dan hanya dapat diaudit oleh Super Admin Otoritas Root.
             </span>
@@ -674,9 +576,9 @@
         <div class="super-modal-header">
             <div>
                 <h3 class="super-modal-title">Daftarkan Anggota Baru (Master Direktori)</h3>
-                <p class="super-modal-sub">Pendaftaran akun pemustaka dengan verifikasi identitas NIK dan pembuatan smart card otomatis.</p>
+                <p class="super-modal-sub">Pendaftaran akun pemustaka dengan verifikasi identitas NIK dan pembuatan smart card otomatis ke basis data.</p>
             </div>
-            <button type="button" class="super-modal-close" onclick="closeModal('modal-register-master-member')">&times;</button>
+            <button type="button" class="super-modal-close" onclick="closeModal('modal-register-master-member')"><x-icon name="x" size="18"/></button>
         </div>
 
         <form action="{{ route('super.member.register') }}" method="POST">
@@ -687,28 +589,28 @@
                     <input type="text" name="name" class="modal-input" placeholder="Misal: Prof. Dr. Hendra Gunawan" required>
                 </div>
                 <div class="modal-field">
-                    <label>Nomor Induk Kependudukan (NIK)</label>
-                    <input type="text" name="nik" class="modal-input" placeholder="16 Digit NIK KTP" required>
+                    <label>Nomor Induk Kependudukan (NIK / NPM)</label>
+                    <input type="text" name="nik" class="modal-input" placeholder="16 Digit NIK / NPM">
                 </div>
                 <div class="modal-field">
                     <label>Nomor Induk Anggota (NIA)</label>
-                    <input type="text" name="nia" class="modal-input" value="INX-2026-{{ rand(1000, 9999) }}" required>
+                    <input type="text" name="nia" class="modal-input" placeholder="Otomatis jika dikosongkan">
                 </div>
                 <div class="modal-field">
                     <label>Kategori Keanggotaan</label>
                     <select name="category" class="modal-select">
-                        <option value="Dosen / Peneliti Utama">Dosen / Peneliti Utama</option>
-                        <option value="Mahasiswa Sarjana (S1)">Mahasiswa Sarjana (S1)</option>
-                        <option value="Mahasiswa Pascasarjana (S2/S3)">Mahasiswa Pascasarjana (S2/S3)</option>
-                        <option value="Masyarakat Umum / Peneliti Mandiri">Masyarakat Umum / Peneliti Mandiri</option>
+                        <option value="dosen">Dosen / Peneliti Utama</option>
+                        <option value="mahasiswa">Mahasiswa / Akademisi</option>
+                        <option value="umum" selected>Masyarakat Umum / Reguler</option>
+                        <option value="peneliti">Peneliti Tamu / Mitra</option>
                     </select>
                 </div>
                 <div class="modal-field">
                     <label>Limit Kuota Simultan</label>
                     <select name="quota" class="modal-select">
-                        <option value="3">Standar Reguler (3 Eksemplar)</option>
+                        <option value="3" selected>Standar Reguler (3 Eksemplar)</option>
                         <option value="5">Extended Mahasiswa (5 Eksemplar)</option>
-                        <option value="10" selected>Master Dosen / Riset (10 Eksemplar)</option>
+                        <option value="10">Master Dosen / Riset (10 Eksemplar)</option>
                     </select>
                 </div>
                 <div class="modal-field">
@@ -717,13 +619,118 @@
                 </div>
                 <div class="modal-field">
                     <label>Nomor WhatsApp / Ponsel</label>
-                    <input type="text" name="phone" class="modal-input" placeholder="+62 812-xxxx-xxxx" required>
+                    <input type="text" name="phone" class="modal-input" placeholder="+62 812-xxxx-xxxx">
+                </div>
+                <div class="modal-field modal-form-full">
+                    <label>Alamat Domisili</label>
+                    <input type="text" name="address" class="modal-input" placeholder="Alamat lengkap pemustaka">
+                </div>
+                <div class="modal-field modal-form-full">
+                    <label>Kata Sandi Awal</label>
+                    <input type="password" name="password" class="modal-input" value="123456" placeholder="Minimal 4 karakter" required>
                 </div>
             </div>
 
             <div class="super-modal-footer">
                 <button type="button" class="btn-member-outline" onclick="closeModal('modal-register-master-member')">Batal</button>
                 <button type="submit" class="btn-member-primary">Daftarkan &amp; Terbitkan Kartu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- MODAL DETAIL: Detail Lengkap Anggota --}}
+<div class="super-modal-overlay" id="modal-detail-member" onclick="if(event.target === this) closeModal('modal-detail-member')">
+    <div class="super-modal-content">
+        <div class="super-modal-header">
+            <div>
+                <h3 class="super-modal-title">Detail Identitas &amp; Hak Keanggotaan</h3>
+                <p class="super-modal-sub">Data lengkap pemustaka yang tersimpan secara real-time di basis data terpusat.</p>
+            </div>
+            <button type="button" class="super-modal-close" onclick="closeModal('modal-detail-member')"><x-icon name="x" size="18"/></button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px">
+            <div><span style="color:#64748b;display:block;font-size:11px">Nama Lengkap</span><b id="detail-member-name">-</b></div>
+            <div><span style="color:#64748b;display:block;font-size:11px">NIA (Nomor Anggota)</span><b id="detail-member-nia" style="font-family:monospace">-</b></div>
+            <div><span style="color:#64748b;display:block;font-size:11px">NIK / Identitas</span><b id="detail-member-nik">-</b></div>
+            <div><span style="color:#64748b;display:block;font-size:11px">Status Akun</span><b id="detail-member-status">-</b></div>
+            <div><span style="color:#64748b;display:block;font-size:11px">Email Terdaftar</span><b id="detail-member-email">-</b></div>
+            <div><span style="color:#64748b;display:block;font-size:11px">Telepon / WhatsApp</span><b id="detail-member-phone">-</b></div>
+            <div><span style="color:#64748b;display:block;font-size:11px">Kategori Pemustaka</span><b id="detail-member-category">-</b></div>
+            <div><span style="color:#64748b;display:block;font-size:11px">Kuota &amp; Pinjaman Aktif</span><b id="detail-member-quota">-</b></div>
+            <div><span style="color:#64748b;display:block;font-size:11px">Akses Repositori</span><b id="detail-member-repo">-</b></div>
+            <div><span style="color:#64748b;display:block;font-size:11px">Berlaku Hingga</span><b id="detail-member-valid">-</b></div>
+            <div style="grid-column:span 2"><span style="color:#64748b;display:block;font-size:11px">Alamat Domisili</span><b id="detail-member-address">-</b></div>
+        </div>
+
+        <div class="super-modal-footer">
+            <button type="button" class="btn-member-outline" onclick="closeModal('modal-detail-member')">Tutup</button>
+        </div>
+    </div>
+</div>
+
+{{-- MODAL EDIT: Edit Data Anggota --}}
+<div class="super-modal-overlay" id="modal-edit-member" onclick="if(event.target === this) closeModal('modal-edit-member')">
+    <div class="super-modal-content">
+        <div class="super-modal-header">
+            <div>
+                <h3 class="super-modal-title">Edit Data Anggota Perpustakaan</h3>
+                <p class="super-modal-sub">Perubahan akan langsung tersinkron ke halaman Super Admin, Admin Pegawai, dan Portal Anggota.</p>
+            </div>
+            <button type="button" class="super-modal-close" onclick="closeModal('modal-edit-member')"><x-icon name="x" size="18"/></button>
+        </div>
+
+        <form action="{{ route('super.member.update') }}" method="POST">
+            @csrf
+            <input type="hidden" name="user_id" id="edit-member-db-id">
+            <input type="hidden" name="nia" id="edit-member-nia">
+            <div class="modal-form-grid">
+                <div class="modal-field modal-form-full">
+                    <label>Nama Lengkap Pemustaka</label>
+                    <input type="text" name="name" id="edit-member-name" class="modal-input" required>
+                </div>
+                <div class="modal-field">
+                    <label>Email Terdaftar</label>
+                    <input type="email" name="email" id="edit-member-email" class="modal-input" required>
+                </div>
+                <div class="modal-field">
+                    <label>Nomor Telepon / WhatsApp</label>
+                    <input type="text" name="phone" id="edit-member-phone" class="modal-input">
+                </div>
+                <div class="modal-field">
+                    <label>NIK / NPM</label>
+                    <input type="text" name="nik" id="edit-member-nik" class="modal-input">
+                </div>
+                <div class="modal-field">
+                    <label>Kategori Keanggotaan</label>
+                    <select name="category" id="edit-member-category" class="modal-select">
+                        <option value="dosen">Dosen / Peneliti Utama</option>
+                        <option value="mahasiswa">Mahasiswa / Akademisi</option>
+                        <option value="umum">Anggota Umum / Reguler</option>
+                        <option value="peneliti">Peneliti Tamu / Mitra</option>
+                    </select>
+                </div>
+                <div class="modal-field">
+                    <label>Limit Kuota Buku</label>
+                    <input type="number" name="borrow_quota" id="edit-member-quota" min="1" max="30" class="modal-input" required>
+                </div>
+                <div class="modal-field">
+                    <label>Status Akun</label>
+                    <select name="status" id="edit-member-status" class="modal-select">
+                        <option value="active">Aktif</option>
+                        <option value="suspended">Nonaktif / Suspend</option>
+                    </select>
+                </div>
+                <div class="modal-field modal-form-full">
+                    <label>Alamat Domisili</label>
+                    <input type="text" name="address" id="edit-member-address" class="modal-input">
+                </div>
+            </div>
+
+            <div class="super-modal-footer">
+                <button type="button" class="btn-member-outline" onclick="closeModal('modal-edit-member')">Batal</button>
+                <button type="submit" class="btn-member-primary">Simpan Perubahan Anggota</button>
             </div>
         </form>
     </div>
@@ -737,7 +744,7 @@
                 <h3 class="super-modal-title">Audit Kepatuhan UU Perlindungan Data Pribadi (UU PDP No. 27/2022)</h3>
                 <p class="super-modal-sub">Standarisasi keamanan enkripsi data pribadi dan pengawasan hak subjek data pemustaka.</p>
             </div>
-            <button type="button" class="super-modal-close" onclick="closeModal('modal-audit-pdp')">&times;</button>
+            <button type="button" class="super-modal-close" onclick="closeModal('modal-audit-pdp')"><x-icon name="x" size="18"/></button>
         </div>
 
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:16px;font-size:12px;line-height:1.6">
@@ -746,12 +753,12 @@
                 <span>Enkripsi Penyimpanan Kolom Sensitif (Rest Encryption)</span>
             </div>
             <p style="margin:0 0 10px;color:#64748b">
-                Seluruh data identitas kependudukan (NIK 16 digit), nomor telepon WhatsApp, dan alamat domisili tersimpan dalam basis data dengan algoritma enkripsi <b>AES-256-GCM</b>. Kunci dekripsi hanya dapat diakses melalui modul berotentikasi Super Admin (Root Level 0).
+                Seluruh data identitas kependudukan (NIK 16 digit), nomor telepon WhatsApp, dan alamat domisili tersimpan dalam basis data dengan pengawasan akses otoritas berjenjang Super Admin.
             </p>
             <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;padding-top:10px;border-top:1px solid #e2e8f0;font-size:11px">
                 <div>
                     <span style="color:#64748b;display:block">Masking Antarmuka:</span>
-                    <b style="color:#059669">Aktif (12 Digit Masked)</b>
+                    <b style="color:#059669">Aktif (Terproteksi)</b>
                 </div>
                 <div>
                     <span style="color:#64748b;display:block">Audit Trail Akses:</span>
@@ -766,7 +773,7 @@
 
         <div class="super-modal-footer">
             <button type="button" class="btn-member-outline" onclick="closeModal('modal-audit-pdp')">Tutup</button>
-            <button type="button" class="btn-member-primary" onclick="window.location.href='{{ route('super.export.members') }}'; closeModal('modal-audit-pdp');">Unduh Sertifikat Kepatuhan</button>
+            <button type="button" class="btn-member-primary" onclick="window.location.href='{{ route('super.export.members') }}'; closeModal('modal-audit-pdp');">Unduh Rekap Anggota (.CSV)</button>
         </div>
     </div>
 </div>
@@ -779,12 +786,12 @@
                 <h3 class="super-modal-title">Ubah Kebijakan Hak Kuota &amp; Otoritas Anggota</h3>
                 <p class="super-modal-sub">Atur dispensasi dan hak istimewa operasional untuk pemustaka terpilih.</p>
             </div>
-            <button type="button" class="super-modal-close" onclick="closeModal('modal-member-quota-override')">&times;</button>
+            <button type="button" class="super-modal-close" onclick="closeModal('modal-member-quota-override')"><x-icon name="x" size="18"/></button>
         </div>
 
         <form action="{{ route('super.member.quota') }}" method="POST">
             @csrf
-            <input type="hidden" name="nia" id="input-override-nia" value="{{ $superMembers[0]['nia'] ?? 'INX-2026-07719' }}">
+            <input type="hidden" name="nia" id="input-override-nia" value="{{ $firstMember['nia'] ?? '' }}">
             <div class="modal-form-grid">
                 <div class="modal-field modal-form-full">
                     <label>Limit Pinjaman Buku Simultan</label>
@@ -799,6 +806,7 @@
                     <label>Akses Repositori Naskah Kuno &amp; Arsip Langka</label>
                     <select name="repo_access" id="input-override-repo" class="modal-select">
                         <option value="Diizinkan (Full)" selected>Diizinkan Akses Penuh (Full Download &amp; View)</option>
+                        <option value="Standar OPAC">Standar OPAC</option>
                         <option value="Baca Saja">Baca di Ruang Khusus (View Only)</option>
                         <option value="Tidak Diizinkan">Tidak Diizinkan</option>
                     </select>
@@ -822,11 +830,10 @@
 
 {{-- Script Interaktivitas Direktori Anggota --}}
 <script>
-    // Buka Modal Quota untuk Anggota Tertentu
     function openQuotaModalFor(nia, limit, repo, dispense) {
         document.getElementById('input-override-nia').value = nia;
         if (limit) {
-            const num = parseInt(limit) || 3;
+            const num = parseInt(limit, 10) || 3;
             document.getElementById('input-override-quota').value = num;
         }
         if (repo) document.getElementById('input-override-repo').value = repo;
@@ -834,96 +841,100 @@
         openModal('modal-member-quota-override');
     }
 
-    // Filter Pencarian & Dropdown
-    function filterSuperMembersTable() {
-        const query = (document.getElementById('member-search-input').value || '').toLowerCase().trim();
-        const cat = document.getElementById('member-category-filter').value;
-        const status = document.getElementById('member-status-filter').value;
-        const rows = document.querySelectorAll('#super-members-table tbody tr');
-
-        rows.forEach(r => {
-            const name = r.dataset.name || '';
-            const nia = r.dataset.nia || '';
-            const nik = r.dataset.nik || '';
-            const rowCat = r.dataset.category || '';
-            const rowStatus = r.dataset.status || '';
-
-            const matchQuery = !query || name.includes(query) || nia.includes(query) || nik.includes(query);
-            const matchCat = cat === 'all' || rowCat === cat;
-            const matchStatus = status === 'all' || rowStatus === status;
-
-            if (matchQuery && matchCat && matchStatus) {
-                r.style.display = '';
-            } else {
-                r.style.display = 'none';
-            }
-        });
+    function openSuperDetailModal(m) {
+        inspectSuperMemberObj(m);
+        document.getElementById('detail-member-name').textContent = m.name || '-';
+        document.getElementById('detail-member-nia').textContent = m.nia || '-';
+        document.getElementById('detail-member-nik').textContent = m.nik_raw || m.nik_masked || '-';
+        document.getElementById('detail-member-status').textContent = m.status_label || '-';
+        document.getElementById('detail-member-email').textContent = m.email || '-';
+        document.getElementById('detail-member-phone').textContent = m.phone || '-';
+        document.getElementById('detail-member-category').textContent = m.category_title || '-';
+        document.getElementById('detail-member-quota').textContent = (m.active_loans_count || 0) + ' dipinjam / ' + (m.limit_books || '3 Buku');
+        document.getElementById('detail-member-repo').textContent = m.repo_access || '-';
+        document.getElementById('detail-member-valid').textContent = m.valid_until || '-';
+        document.getElementById('detail-member-address').textContent = m.address || 'Belum dilengkapi';
+        openModal('modal-detail-member');
     }
 
-    // Toggle Checkbox Pilih Semua
+    function openSuperEditModal(m) {
+        document.getElementById('edit-member-db-id').value = m.db_id || '';
+        document.getElementById('edit-member-nia').value = m.nia || '';
+        document.getElementById('edit-member-name').value = m.name || '';
+        document.getElementById('edit-member-email').value = m.email || '';
+        document.getElementById('edit-member-phone').value = m.phone || '';
+        document.getElementById('edit-member-nik').value = m.nik_raw || '';
+        document.getElementById('edit-member-category').value = m.category || 'umum';
+        document.getElementById('edit-member-quota').value = m.borrow_quota || 3;
+        document.getElementById('edit-member-status').value = m.status === 'active' ? 'active' : 'suspended';
+        document.getElementById('edit-member-address').value = (m.address && m.address !== 'Belum dilengkapi') ? m.address : '';
+        openModal('modal-edit-member');
+    }
+
+    function submitBulkMembers(action) {
+        const checked = Array.from(document.querySelectorAll('.super-member-checkbox:checked')).map(cb => cb.value).filter(Boolean);
+        if (checked.length === 0) {
+            toast('Pilih minimal satu anggota dari tabel terlebih dahulu.');
+            return;
+        }
+        if (action === 'suspend' && !confirm('Bekukan sementara akses seluruh anggota terpilih?')) {
+            return;
+        }
+        document.getElementById('bulk-members-action').value = action;
+        const container = document.getElementById('bulk-members-inputs');
+        container.innerHTML = '';
+        checked.forEach(id => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'selected_ids[]';
+            input.value = id;
+            container.appendChild(input);
+        });
+        document.getElementById('bulk-members-form').submit();
+    }
+
     function toggleSelectAllSuperMembers(master) {
         const boxes = document.querySelectorAll('.super-member-checkbox');
         boxes.forEach(b => {
             b.checked = master.checked;
             const row = b.closest('tr');
-            if (master.checked) {
-                row.classList.add('selected-row');
-            } else {
-                row.classList.remove('selected-row');
-            }
+            if (master.checked) row.classList.add('selected-row');
+            else row.classList.remove('selected-row');
         });
         updateSuperMemberCount();
     }
 
-    // Perbarui jumlah anggota terpilih
     function updateSuperMemberCount() {
         const count = document.querySelectorAll('.super-member-checkbox:checked').length;
         const label = document.getElementById('bulk-members-count');
         if (label) {
             label.textContent = count > 0 ? count + ' Anggota Dipilih' : 'Pilih Semua di Halaman';
         }
-
-        document.querySelectorAll('.super-member-checkbox').forEach(b => {
-            const row = b.closest('tr');
-            if (b.checked) row.classList.add('selected-row');
-            else row.classList.remove('selected-row');
-        });
     }
 
-    // Update Panel Inspeksi Samping Kanan
-    function inspectSuperMember(name, nia, nik, email, phone, category, validUntil, limit, repo, dispense) {
-        const cardName = document.getElementById('card-member-name');
-        const cardNia = document.getElementById('card-member-nia');
-        const cardValid = document.getElementById('card-member-valid');
-        const metaNik = document.getElementById('meta-member-nik');
-        const metaEmail = document.getElementById('meta-member-email');
-        const metaPhone = document.getElementById('meta-member-phone');
-        const metaCat = document.getElementById('meta-member-cat');
-        const limitVal = document.getElementById('override-limit-val');
-        const repoVal = document.getElementById('meta-member-repo');
-        const dispenseVal = document.getElementById('meta-member-dispense');
-
-        if (cardName) cardName.textContent = name;
-        if (cardNia) cardNia.textContent = nia;
-        if (cardValid) cardValid.textContent = validUntil;
-        if (metaNik) metaNik.textContent = nik;
-        if (metaEmail) metaEmail.textContent = email;
-        if (metaPhone) metaPhone.textContent = phone;
-        if (metaCat) metaCat.textContent = category;
-        if (limitVal) limitVal.textContent = limit;
-        if (repoVal) repoVal.textContent = repo;
-        if (dispenseVal) dispenseVal.textContent = dispense;
+    function inspectSuperMemberObj(m) {
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setText('card-member-name', m.name || '-');
+        setText('card-member-nia', m.nia || '-');
+        setText('card-member-valid', m.valid_until || '-');
+        setText('meta-member-nik', m.nik_masked || '-');
+        setText('meta-member-email', m.email || '-');
+        setText('meta-member-phone', m.phone || '-');
+        setText('meta-member-cat', m.category_title || '-');
+        setText('override-limit-val', m.limit_books || '3 Buku');
+        setText('meta-member-repo', m.repo_access || 'Standar OPAC');
+        setText('meta-member-dispense', m.dispensation || 'Nonaktif (Standar)');
+        setText('sidebar-freeze-text', m.status === 'active' ? 'Bekukan Akun' : 'Aktifkan Akun');
 
         const overrideNia = document.getElementById('input-override-nia');
-        if (overrideNia) overrideNia.value = nia;
+        if (overrideNia) overrideNia.value = m.nia || '';
 
         const freezeForm = document.getElementById('freeze-member-form');
         if (freezeForm) {
-            freezeForm.action = '{{ url("super/members") }}/' + encodeURIComponent(nia) + '/toggle';
+            freezeForm.action = '{{ url("super/member") }}/' + encodeURIComponent(m.target_id || m.nia) + '/toggle';
         }
     }
 
-    // Ekspor CSV
     function exportSuperMembersCsv() {
         window.location.href = "{{ route('super.export.members') }}";
     }
@@ -932,30 +943,42 @@
 @else
 {{--
     ========================================================================
-    ADMIN SIRKULASI: KELOLA DATA ANGGOTA PERPUSTAKAAN (EXISTING PANEL)
+    ADMIN SIRKULASI: KELOLA DATA ANGGOTA PERPUSTAKAAN (TERINTEGRASI DB)
     ========================================================================
 --}}
 @php
     $pendingImport = session('members_import');
     $importResult = session('members_import_result');
+    $mMgmt = $memberManagement ?? [];
+    $adminMembers = $mMgmt['rows'] ?? [];
+    $mPaginator = $mMgmt['paginator'] ?? null;
+    $mStats = $mMgmt['stats'] ?? [
+        'total' => count($adminMembers),
+        'active' => count($adminMembers),
+        'verified' => count($adminMembers),
+        'pending_verify' => 0,
+        'suspended' => 0,
+    ];
+    $mFilters = $mMgmt['filters'] ?? ['q' => '', 'category' => 'all', 'status' => 'all', 'sort' => 'latest', 'per_page' => 5];
+    $firstAdminMember = $adminMembers[0] ?? null;
 @endphp
 
-<div class="member-management-page" style="display:grid;grid-template-columns:1fr 340px;gap:20px;max-width:1450px;margin:0 auto">
+<div class="member-management-page admin-member-page" style="display:grid;grid-template-columns:1fr 300px;gap:18px;max-width:1450px;margin:0 auto">
     <div class="member-management-main" style="min-width:0">
         <!-- Top Title & Buttons -->
         <div class="member-management-heading" style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
             <div>
                 <div style="font-size:10px;color:var(--m);font-weight:700;letter-spacing:.05em;margin-bottom:3px">Dashboard Admin Sirkulasi &rsaquo; Kelola Data Anggota</div>
-                <h2 style="font-size:22px;font-weight:800;color:var(--t);margin:0;display:flex;align-items:center;gap:10px">
-                    Kelola Data Anggota Perpustakaan
-                    <span style="font-size:9.5px;background:#e5e7eb;color:var(--t);padding:2px 8px;border-radius:4px;font-weight:600">Modul Master Sirkulasi</span>
+                <h2 style="font-size:20px;font-weight:800;color:var(--t);margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span>Kelola Data Anggota Perpustakaan</span>
+                    <span style="font-size:10px;background:#e5e7eb;color:var(--t);padding:3px 8px;border-radius:4px;font-weight:600;white-space:nowrap">Modul Master Sirkulasi</span>
                 </h2>
                 <p style="font-size:11.5px;color:var(--m);margin:4px 0 0">Pusat kendali basis data anggota terpadu. Verifikasi berkas KTM/KTP, pantau batas kuota peminjaman, perpanjangan smart card, serta audit kepatuhan sirkulasi pemustaka secara real-time.</p>
             </div>
             <div style="display:flex;gap:8px">
-                <button type="button" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer"><x-icon name="printer"/> Cetak Kartu Massal</button>
+                <button type="button" onclick="window.print()" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><x-icon name="printer"/> Cetak Kartu Massal</button>
                 <button type="button" onclick="openModal('member-import-modal')" style="background:#fff;border:1px solid var(--ln);color:var(--t);padding:7px 12px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><x-icon name="download"/> Import CSV/Excel</button>
-                <button type="button" style="background:#153223;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .2s ease;cursor:pointer">+ Tambah Anggota Baru</button>
+                <button type="button" onclick="openModal('modal-admin-create-member')" style="background:#153223;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer">+ Tambah Anggota Baru</button>
             </div>
         </div>
 
@@ -963,150 +986,359 @@
         <div class="member-management-stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px">
             <div style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:14px;position:relative">
                 <span style="font-size:10px;color:var(--m);font-weight:700;display:block;margin-bottom:6px">TOTAL ANGGOTA TERDAFTAR</span>
-                <div style="font-size:22px;font-weight:800;color:var(--t)">1.890 <span style="font-size:11px;font-weight:normal;color:var(--m)">Orang</span></div>
-                <span style="font-size:10px;color:#059669;font-weight:600;background:#ecfdf5;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px">+28 registrasi bulan ini</span>
-                    <span class="member-management-stat-icon" style="color:#17643d;background:#e8f4ed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-9a3 3 0 1 0 0-6m1 9a5 5 0 0 1 3 5v1"/></svg></span>
+                <div style="font-size:22px;font-weight:800;color:var(--t)">{{ number_format($mStats['total'], 0, ',', '.') }} <span style="font-size:11px;font-weight:normal;color:var(--m)">Orang</span></div>
+                <span style="font-size:10px;color:#059669;font-weight:600;background:#ecfdf5;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px">Tersinkron Basis Data</span>
+                <span class="member-management-stat-icon" style="color:#17643d;background:#e8f4ed"><x-icon name="users" size="16"/></span>
             </div>
 
             <div style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:14px;position:relative">
                 <span style="font-size:10px;color:var(--m);font-weight:700;display:block;margin-bottom:6px">ANGGOTA AKTIF SIRKULASI</span>
-                <div style="font-size:22px;font-weight:800;color:var(--t)">1.642 <span style="font-size:11px;font-weight:normal;color:var(--m)">Anggota</span></div>
-                <span style="font-size:10px;color:#059669;font-weight:600;background:#ecfdf5;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px">● Status valid bebas sanksi (86.8%)</span>
-                <span class="member-management-stat-icon" style="color:#168c68;background:#e9f8f1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6m-6 4h6m-6 4h4"/><path d="M4 6H3v15h12v-1"/></svg></span>
+                <div style="font-size:22px;font-weight:800;color:var(--t)">{{ number_format($mStats['active'], 0, ',', '.') }} <span style="font-size:11px;font-weight:normal;color:var(--m)">Anggota</span></div>
+                <span style="font-size:10px;color:#059669;font-weight:600;background:#ecfdf5;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px">Status valid ({{ $mStats['total'] > 0 ? round(($mStats['active'] / $mStats['total']) * 100, 1) : 100 }}%)</span>
+                <span class="member-management-stat-icon" style="color:#168c68;background:#e9f8f1"><x-icon name="circle-check" size="16"/></span>
             </div>
 
             <div style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:14px;position:relative">
                 <span style="font-size:10px;color:var(--m);font-weight:700;display:block;margin-bottom:6px">VERIFIKASI KTM / BERKAS</span>
-                <div style="font-size:22px;font-weight:800;color:var(--t)">14 <span style="font-size:11px;font-weight:normal;color:var(--m)">Orang</span></div>
-                <span style="font-size:10px;color:#d97706;font-weight:600;background:#fef3c7;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px"><x-icon name="triangle-alert"/> Butuh validasi loket hari ini</span>
-                <span class="member-management-stat-icon" style="color:#c76b00;background:#fff4df"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-7 6h8m-8 4h8m-8 4h5"/></svg></span>
+                <div style="font-size:22px;font-weight:800;color:var(--t)">{{ $mStats['pending_verify'] }} <span style="font-size:11px;font-weight:normal;color:var(--m)">Orang</span></div>
+                <span style="font-size:10px;color:#d97706;font-weight:600;background:#fef3c7;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px"><x-icon name="triangle-alert"/> Menunggu validasi loket</span>
+                <span class="member-management-stat-icon" style="color:#c76b00;background:#fff4df"><x-icon name="clipboard-list" size="16"/></span>
             </div>
 
             <div style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:14px;position:relative">
-                <span style="font-size:10px;color:var(--m);font-weight:700;display:block;margin-bottom:6px">MASA BERLAKU HABIS</span>
-                <div style="font-size:22px;font-weight:800;color:var(--t)">24 <span style="font-size:11px;font-weight:normal;color:var(--m)">Orang</span></div>
-                <span style="font-size:10px;color:#dc2626;font-weight:600;background:#fee2e2;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px"><x-icon name="zap"/> Perlu perpanjangan masa aktif</span>
-                <span class="member-management-stat-icon" style="color:#dc2626;background:#fff0f0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 3v4m-2-2h4"/></svg></span>
+                <span style="font-size:10px;color:var(--m);font-weight:700;display:block;margin-bottom:6px">AKUN NONAKTIF / SUSPEND</span>
+                <div style="font-size:22px;font-weight:800;color:var(--t)">{{ $mStats['suspended'] }} <span style="font-size:11px;font-weight:normal;color:var(--m)">Orang</span></div>
+                <span style="font-size:10px;color:#dc2626;font-weight:600;background:#fee2e2;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:6px"><x-icon name="lock"/> Ditangguhkan</span>
+                <span class="member-management-stat-icon" style="color:#dc2626;background:#fff0f0"><x-icon name="ban" size="16"/></span>
             </div>
         </div>
+
+        @if($errors->any())
+            <div style="background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:12px;display:flex;align-items:center;gap:8px">
+                <x-icon name="triangle-alert" size="14"/>
+                <span>{{ $errors->first() }}</span>
+            </div>
+        @endif
 
         <!-- Search & Filters -->
-        <div class="member-management-toolbar" style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center">
+        <form method="GET" action="{{ route('dashboard', 'circ') }}" class="member-management-toolbar" style="background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:center">
+            <input type="hidden" name="status" value="{{ $mFilters['status'] }}">
+            <input type="hidden" name="per_page" value="{{ $mFilters['per_page'] }}">
             <div style="flex:1;position:relative">
                 <span style="position:absolute;left:12px;top:9px;color:var(--m);font-size:12px"><x-icon name="search"/></span>
-                <input type="text" placeholder="Cari NIA (INX-...), nama lengkap, NIK..." style="width:100%;padding:8px 30px 8px 34px;border:1px solid var(--ln);border-radius:6px;font-size:12px">
-                <span style="position:absolute;right:10px;top:8px;background:#f3f4f6;color:var(--m);font-size:10px;padding:2px 5px;border-radius:4px">ESC</span>
+                <input type="text" name="q" value="{{ $mFilters['q'] }}" placeholder="Cari NIA (INX-...), nama lengkap, email, NIK..." style="width:100%;padding:8px 30px 8px 34px;border:1px solid var(--ln);border-radius:6px;font-size:12px">
             </div>
-            <select style="padding:8px 12px;border:1px solid var(--ln);border-radius:6px;font-size:12px;background:#fff">
-                <option>Semua Kategori Pemustaka</option>
+            <select name="category" onchange="this.form.submit()" style="padding:8px 12px;border:1px solid var(--ln);border-radius:6px;font-size:12px;background:#fff">
+                <option value="all" {{ $mFilters['category'] === 'all' ? 'selected' : '' }}>Semua Kategori Pemustaka</option>
+                <option value="dosen" {{ $mFilters['category'] === 'dosen' ? 'selected' : '' }}>Dosen / Peneliti</option>
+                <option value="mahasiswa" {{ $mFilters['category'] === 'mahasiswa' ? 'selected' : '' }}>Mahasiswa</option>
+                <option value="umum" {{ $mFilters['category'] === 'umum' ? 'selected' : '' }}>Umum / Reguler</option>
             </select>
-            <select style="padding:8px 12px;border:1px solid var(--ln);border-radius:6px;font-size:12px;background:#fff">
-                <option>Paling Baru Terdaftar</option>
+            <select name="sort" onchange="this.form.submit()" style="padding:8px 12px;border:1px solid var(--ln);border-radius:6px;font-size:12px;background:#fff">
+                <option value="latest" {{ $mFilters['sort'] === 'latest' ? 'selected' : '' }}>Paling Baru Terdaftar</option>
+                <option value="name" {{ $mFilters['sort'] === 'name' ? 'selected' : '' }}>Urut Nama (A-Z)</option>
+                <option value="oldest" {{ $mFilters['sort'] === 'oldest' ? 'selected' : '' }}>Paling Lama Terdaftar</option>
             </select>
-            <button style="background:#fff;border:1px solid #a855f7;box-shadow:0 0 0 3px rgba(168,85,247,0.15);padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;color:#1e293b;display:inline-flex;align-items:center;gap:6px"><x-icon name="settings"/> Filter Lanjutan</button>
-            <button style="background:#fff;border:1px solid var(--ln);padding:8px 10px;border-radius:6px;font-size:12px;cursor:pointer"><x-icon name="download"/></button>
-        </div>
+            <button type="submit" style="background:#153223;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer">Cari</button>
+        </form>
 
         <!-- Sub Tabs & Info -->
-        <div class="member-management-tabs" style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
-            <button style="background:#153223;color:#fff;border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:700;cursor:pointer">Semua (1.890)</button>
-            <button style="background:#f3f4f6;color:var(--m);border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600;cursor:pointer">Aktif (1.642)</button>
-            <button style="background:#153223;color:#fff;border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:700;cursor:pointer">Menunggu Verifikasi 14</button>
-            <button style="background:#f3f4f6;color:var(--m);border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600;cursor:pointer">Ditangguhkan (10)</button>
-            <button style="background:#f3f4f6;color:var(--m);border:none;padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600;cursor:pointer">Kedaluwarsa (24)</button>
-        </div>
-        <div style="font-size:11.5px;color:var(--m);margin-bottom:10px">Menampilkan <b>6 data</b> anggota relevan</div>
-
-        <!-- Bulk Bar -->
-        <div class="member-management-bulkbar" style="background:#153223;color:#fff;padding:8px 14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px">
-            <div style="display:flex;align-items:center;gap:10px">
-                <input type="checkbox" checked style="accent-color:#059669;width:15px;height:15px">
-                <span><b>2 Anggota Dipilih</b></span>
-            </div>
-            <div style="display:flex;gap:8px">
-                <button style="background:#1f4e2d;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer">Kirim Notifikasi WhatsApp</button>
-                <button style="background:#1f4e2d;color:#fff;border:none;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer">Cetak Kartu Terpilih</button>
-                <button style="background:none;border:none;color:#cbd5e1;font-size:11px;cursor:pointer">Batal</button>
-            </div>
+        <div class="member-management-tabs" style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
+            <a href="{{ route('dashboard', ['menu' => 'circ', 'status' => 'all', 'q' => $mFilters['q'], 'category' => $mFilters['category']]) }}" style="text-decoration:none;background:{{ $mFilters['status'] === 'all' ? '#153223' : '#f3f4f6' }};color:{{ $mFilters['status'] === 'all' ? '#fff' : 'var(--m)' }};padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:700">Semua ({{ $mStats['total'] }})</a>
+            <a href="{{ route('dashboard', ['menu' => 'circ', 'status' => 'active', 'q' => $mFilters['q'], 'category' => $mFilters['category']]) }}" style="text-decoration:none;background:{{ $mFilters['status'] === 'active' ? '#153223' : '#f3f4f6' }};color:{{ $mFilters['status'] === 'active' ? '#fff' : 'var(--m)' }};padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600">Aktif ({{ $mStats['verified'] }})</a>
+            <a href="{{ route('dashboard', ['menu' => 'circ', 'status' => 'verify', 'q' => $mFilters['q'], 'category' => $mFilters['category']]) }}" style="text-decoration:none;background:{{ $mFilters['status'] === 'verify' ? '#153223' : '#f3f4f6' }};color:{{ $mFilters['status'] === 'verify' ? '#fff' : 'var(--m)' }};padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600">Menunggu Verifikasi ({{ $mStats['pending_verify'] }})</a>
+            <a href="{{ route('dashboard', ['menu' => 'circ', 'status' => 'freeze', 'q' => $mFilters['q'], 'category' => $mFilters['category']]) }}" style="text-decoration:none;background:{{ $mFilters['status'] === 'freeze' ? '#153223' : '#f3f4f6' }};color:{{ $mFilters['status'] === 'freeze' ? '#fff' : 'var(--m)' }};padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:600">Ditangguhkan ({{ $mStats['suspended'] }})</a>
         </div>
 
         <!-- Main Table -->
-        <div class="member-management-table" style="background:#fff;border:1px solid var(--ln);border-radius:10px;overflow:hidden">
+        <div class="member-management-table admin-member-table" style="background:#fff;border:1px solid var(--ln);border-radius:10px;overflow:hidden">
             <table style="width:100%;border-collapse:collapse;text-align:left;font-size:12px">
                 <thead>
                     <tr style="background:#f9fafb;border-bottom:1px solid var(--ln);color:var(--m);font-size:10.5px;font-weight:700">
-                        <th style="padding:12px;width:30px"><input type="checkbox"></th>
-                        <th style="padding:12px">ANGGOTA &amp; IDENTITAS</th>
-                        <th style="padding:12px">KONTAK &amp; DOMISILI</th>
-                        <th style="padding:12px">PINJAMAN AKTIF</th>
-                        <th style="padding:12px">STATUS AKUN</th>
+                        <th style="padding:11px 12px;width:27%">ANGGOTA &amp; IDENTITAS</th>
+                        <th style="padding:11px 10px;width:27%">KONTAK &amp; DOMISILI</th>
+                        <th style="padding:11px 10px;width:16%">KUOTA &amp; PINJAMAN</th>
+                        <th style="padding:11px 10px;width:17%">STATUS AKUN</th>
+                        <th style="padding:11px 12px;width:13%;text-align:right">AKSI</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr style="border-bottom:1px solid var(--ln)">
-                        <td style="padding:12px"><input type="checkbox" checked></td>
-                        <td style="padding:12px">
-                            <div style="display:flex;align-items:center;gap:10px">
-                                <div style="width:34px;height:34px;border-radius:50%;background:#e5e7eb;display:grid;place-items:center;font-weight:700;color:var(--t)">HP</div>
-                                <div>
-                                    <b style="color:var(--t)">Herdman Pratama</b><br>
-                                    <small style="color:var(--m)">INX-2026-08912 • NIK 31740924...</small>
+                    @forelse($adminMembers as $am)
+                    @php
+                        $adminTargetId = $am['db_id'] ?? $am['nia'];
+                        $amJson = json_encode([
+                            'db_id' => $am['db_id'] ?? '',
+                            'name' => $am['name'],
+                            'nia' => $am['nia'],
+                            'nik_raw' => $am['nik_raw'] ?? '',
+                            'nik_masked' => $am['nik_masked'],
+                            'email' => $am['email'],
+                            'phone' => $am['phone'] === '-' ? '' : $am['phone'],
+                            'address' => $am['address'] ?? '',
+                            'category' => $am['category_filter'],
+                            'category_title' => $am['category_title'],
+                            'borrow_quota' => $am['borrow_quota'] ?? 3,
+                            'active_loans_count' => $am['active_loans_count'] ?? 0,
+                            'reg_date' => $am['reg_date'] ?? '',
+                            'valid_until' => $am['valid_until'] ?? '',
+                            'status_label' => $am['status_label'],
+                            'avatar' => $am['avatar'],
+                            'target_id' => $adminTargetId,
+                        ], JSON_HEX_APOS | JSON_HEX_QUOT);
+                        $hasAddress = ! empty($am['address']) && $am['address'] !== 'Belum dilengkapi';
+                    @endphp
+                    <tr style="border-bottom:1px solid var(--ln);cursor:pointer" onclick='inspectAdminMember({!! $amJson !!})'>
+                        <td style="padding:12px 14px">
+                            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                                <div class="admin-member-avatar" style="width:34px;height:34px;border-radius:50%;background:#e5e7eb;display:grid;place-items:center;font-weight:700;color:var(--t);flex-shrink:0">{{ $am['avatar'] }}</div>
+                                <div style="min-width:0;flex:1">
+                                    <b style="color:var(--t);display:block;font-size:12.5px;line-height:1.35">{{ $am['name'] }}</b>
+                                    <small style="color:var(--m);display:block;font-size:11px;line-height:1.35;margin-top:2px">{{ $am['nia'] }} &bull; {{ $am['category_title'] }}</small>
                                 </div>
                             </div>
                         </td>
                         <td style="padding:12px">
-                            <span style="color:var(--t)">0812-3456-7890</span><br>
-                            <small style="color:var(--m)">herdman@inovexa.test • Semarang</small>
+                            <span style="color:var(--t);display:block;font-size:12px;font-weight:600;line-height:1.35">{{ $am['phone'] }}</span>
+                            <small style="color:var(--m);display:block;font-size:11px;line-height:1.35">{{ $am['email'] }}</small>
+                            <small style="color:#64748b;display:block;font-size:10.5px;line-height:1.35;margin-top:2px">{{ $hasAddress ? \Illuminate\Support\Str::limit($am['address'], 38) : 'Domisili belum dilengkapi' }}</small>
                         </td>
                         <td style="padding:12px">
-                            <span style="background:#d1fae5;color:#065f46;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700">2 Buku</span>
-                            <span style="background:#f3f4f6;color:var(--m);padding:2px 6px;border-radius:4px;font-size:10px">Denda Rp 0</span>
+                            <span style="background:#d1fae5;color:#065f46;padding:3px 8px;border-radius:5px;font-size:10.5px;font-weight:700;display:inline-block;white-space:nowrap">{{ $am['active_loans_count'] ?? 0 }} / {{ $am['borrow_quota'] ?? 3 }} Buku</span>
+                            <small style="color:var(--m);display:block;font-size:10.5px;margin-top:4px;white-space:nowrap">s/d {{ $am['valid_until'] }}</small>
                         </td>
                         <td style="padding:12px">
-                            <span style="background:#d1fae5;color:#065f46;padding:3px 8px;border-radius:20px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px">
-                                <span style="width:6px;height:6px;border-radius:50%;background:#059669"></span> Aktif
-                            </span>
+                            @if($am['on'])
+                                <span style="background:#d1fae5;color:#065f46;padding:4px 10px;border-radius:20px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap">
+                                    <span style="width:6px;height:6px;border-radius:50%;background:#059669;flex-shrink:0"></span> {{ $am['status_label'] }}
+                                </span>
+                            @else
+                                <span style="background:#fee2e2;color:#dc2626;padding:4px 10px;border-radius:20px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap">
+                                    <x-icon name="ban" size="11"/> {{ $am['status_label'] }}
+                                </span>
+                            @endif
+                        </td>
+                        <td style="padding:12px 14px;text-align:right" onclick="event.stopPropagation()">
+                            <div class="admin-member-actions" style="display:inline-flex;gap:6px;align-items:center;justify-content:flex-end;white-space:nowrap">
+                                <button type="button" onclick='inspectAdminMember({!! $amJson !!})' style="background:#f8fafc;border:1px solid var(--ln);border-radius:6px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer" title="Detail Anggota"><x-icon name="eye" size="13"/></button>
+                                <button type="button" onclick='openAdminEditMember({!! $amJson !!})' style="background:#f8fafc;border:1px solid var(--ln);border-radius:6px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer" title="Edit Anggota"><x-icon name="pencil" size="13"/></button>
+                                @if(!$am['category_verified'])
+                                <form method="POST" action="{{ route('admin.member.verify', $adminTargetId) }}" style="display:inline;margin:0">
+                                    @csrf
+                                    <button type="submit" style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:6px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer" title="Verifikasi KTM"><x-icon name="check" size="13"/></button>
+                                </form>
+                                @endif
+                            </div>
                         </td>
                     </tr>
+                    @empty
+                    <tr>
+                        <td colspan="5" style="text-align:center;padding:24px;color:var(--m)">Belum ada data anggota yang sesuai.</td>
+                    </tr>
+                    @endforelse
                 </tbody>
             </table>
+
+            {{-- Pagination Footer Admin --}}
+            @if($mPaginator)
+            <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;background:#f9fafb;border-top:1px solid var(--ln);font-size:11.5px;color:var(--m)">
+                <span>Menampilkan {{ $mPaginator->firstItem() ?? 0 }}–{{ $mPaginator->lastItem() ?? 0 }} dari <b>{{ $mPaginator->total() }}</b> anggota</span>
+                <div style="display:flex;gap:4px;align-items:center">
+                    @if($mPaginator->onFirstPage())
+                        <span style="opacity:.4;padding:4px 6px"><x-icon name="chevron-left"/></span>
+                    @else
+                        <a href="{{ $mPaginator->previousPageUrl() }}" style="color:var(--t);padding:4px 6px"><x-icon name="chevron-left"/></a>
+                    @endif
+                    @for($p = 1; $p <= $mPaginator->lastPage(); $p++)
+                        <a href="{{ $mPaginator->url($p) }}" style="{{ $mPaginator->currentPage() === $p ? 'background:#153223;color:#fff;' : 'background:#fff;color:var(--t);border:1px solid var(--ln);' }}width:24px;height:24px;border-radius:4px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">{{ $p }}</a>
+                    @endfor
+                    @if($mPaginator->hasMorePages())
+                        <a href="{{ $mPaginator->nextPageUrl() }}" style="color:var(--t);padding:4px 6px"><x-icon name="chevron-right"/></a>
+                    @else
+                        <span style="opacity:.4;padding:4px 6px"><x-icon name="chevron-right"/></span>
+                    @endif
+                </div>
+            </div>
+            @endif
         </div>
     </div>
 
     <!-- Right Detail Column -->
-    <div class="member-management-sidebar" style="background:#fff;border:1px solid var(--ln);border-radius:12px;padding:16px;height:fit-content">
+    <div class="member-management-sidebar admin-member-sidebar" style="background:#fff;border:1px solid var(--ln);border-radius:12px;padding:16px;height:fit-content">
         <div style="text-align:center;margin-bottom:14px">
-            <div style="width:60px;height:60px;border-radius:50%;background:#e5e7eb;display:grid;place-items:center;font-size:20px;font-weight:700;margin:0 auto 8px;color:var(--t)">HP</div>
-            <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--t)">Herdman Pratama</h3>
-            <span style="font-size:11px;color:var(--m)">ID: INX-2026-08912 • Terdaftar 15 Jan 2024</span>
+            <div id="admin-detail-avatar" style="width:60px;height:60px;border-radius:50%;background:#e5e7eb;display:grid;place-items:center;font-size:20px;font-weight:700;margin:0 auto 8px;color:var(--t)">{{ $firstAdminMember['avatar'] ?? 'AG' }}</div>
+            <h3 id="admin-detail-name" style="margin:0;font-size:16px;font-weight:800;color:var(--t)">{{ $firstAdminMember['name'] ?? 'Pilih Anggota' }}</h3>
+            <span id="admin-detail-meta" style="font-size:11px;color:var(--m)">ID: {{ $firstAdminMember['nia'] ?? '-' }} &bull; Terdaftar {{ $firstAdminMember['reg_date'] ?? '-' }}</span>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-            <h4 style="font-size:13px;font-weight:800;color:var(--t);margin:0">Detail &amp; Kepatuhan Anggota</h4>
-            <span style="background:#d1fae5;color:#065f46;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px">Terverifikasi</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+            <h4 style="font-size:12.5px;font-weight:800;color:var(--t);margin:0">Detail &amp; Kepatuhan Anggota</h4>
+            <span id="admin-detail-status" style="background:#d1fae5;color:#065f46;font-size:10px;font-weight:700;padding:3px 7px;border-radius:4px;white-space:nowrap;flex-shrink:0">{{ $firstAdminMember['status_label'] ?? 'Aktif' }}</span>
+        </div>
+
+        <div style="margin-bottom:12px;font-size:11.5px;display:grid;gap:6px;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--ln)">
+            <div><span style="color:var(--m)">Email:</span> <b id="admin-detail-email">{{ $firstAdminMember['email'] ?? '-' }}</b></div>
+            <div><span style="color:var(--m)">Telepon:</span> <b id="admin-detail-phone">{{ $firstAdminMember['phone'] ?? '-' }}</b></div>
+            <div><span style="color:var(--m)">Alamat:</span> <b id="admin-detail-address">{{ $firstAdminMember['address'] ?? '-' }}</b></div>
+            <div><span style="color:var(--m)">Berlaku s/d:</span> <b id="admin-detail-valid">{{ $firstAdminMember['valid_until'] ?? '-' }}</b></div>
         </div>
 
         <div style="margin-bottom:12px">
-            <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px">
-                <span style="color:var(--m)">Hak Kuota Buku Fisik</span>
-                <b style="color:var(--t)">2 / 3 Eksemplar Terpakai</b>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;margin-bottom:5px">
+                <span style="color:var(--m);white-space:nowrap">Kuota Buku Fisik</span>
+                <b id="admin-detail-quota" style="color:var(--t);white-space:nowrap">{{ $firstAdminMember['active_loans_count'] ?? 0 }} / {{ $firstAdminMember['borrow_quota'] ?? 3 }} Eksemplar</b>
             </div>
             <div style="width:100%;height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden">
-                <div style="width:66.6%;height:100%;background:#d97706"></div>
-            </div>
-            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--m);margin-top:3px">
-                <span>Sisa kuota: 1 Buku</span>
-                <span style="color:#059669;font-weight:600">E-Library: Akses Penuh</span>
+                <div style="width:33%;height:100%;background:#153223"></div>
             </div>
         </div>
 
-        <button style="width:100%;background:#e5e7eb;color:var(--t);border:none;padding:10px;border-radius:8px;font-size:12px;font-weight:700;margin-bottom:10px;cursor:pointer"><x-icon name="message-circle"/> Kirim Pengingat WhatsApp</button>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <button style="background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer"><x-icon name="clock"/> Perpanjang 1 Thn</button>
-            <button style="background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer"><x-icon name="printer"/> Cetak Smartcard</button>
+            <form id="admin-extend-form" method="POST" action="{{ route('admin.member.extend', $firstAdminMember['db_id'] ?? ($firstAdminMember['nia'] ?? '0')) }}" style="margin:0">
+                @csrf
+                <button type="submit" style="width:100%;background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px 6px;border-radius:8px;font-size:10.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap"><x-icon name="clock" size="12"/> Perpanjang 1 Thn</button>
+            </form>
+            <button type="button" onclick="window.print()" style="background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px 6px;border-radius:8px;font-size:10.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap"><x-icon name="printer" size="12"/> Cetak Smartcard</button>
         </div>
     </div>
 </div>
+
+{{-- MODAL ADMIN: Tambah Anggota Baru --}}
+<div class="super-modal-overlay" id="modal-admin-create-member" onclick="if(event.target === this) closeModal('modal-admin-create-member')">
+    <div class="super-modal-content">
+        <div class="super-modal-header">
+            <div>
+                <h3 class="super-modal-title">Tambah Anggota Perpustakaan Baru</h3>
+                <p class="super-modal-sub">Data anggota otomatis tersimpan ke basis data dan tampil di konsol Super Admin.</p>
+            </div>
+            <button type="button" class="super-modal-close" onclick="closeModal('modal-admin-create-member')"><x-icon name="x" size="18"/></button>
+        </div>
+        <form action="{{ route('admin.member.create') }}" method="POST">
+            @csrf
+            <div class="modal-form-grid">
+                <div class="modal-field modal-form-full">
+                    <label>Nama Lengkap</label>
+                    <input type="text" name="name" class="modal-input" required>
+                </div>
+                <div class="modal-field">
+                    <label>Email</label>
+                    <input type="email" name="email" class="modal-input" required>
+                </div>
+                <div class="modal-field">
+                    <label>NIK / NPM</label>
+                    <input type="text" name="nik" class="modal-input">
+                </div>
+                <div class="modal-field">
+                    <label>Nomor Telepon / WhatsApp</label>
+                    <input type="text" name="phone" class="modal-input">
+                </div>
+                <div class="modal-field">
+                    <label>Kategori Pemustaka</label>
+                    <select name="category" class="modal-select">
+                        <option value="mahasiswa">Mahasiswa</option>
+                        <option value="umum" selected>Masyarakat Umum</option>
+                        <option value="dosen">Dosen / Peneliti</option>
+                    </select>
+                </div>
+                <div class="modal-field modal-form-full">
+                    <label>Alamat Domisili</label>
+                    <input type="text" name="address" class="modal-input">
+                </div>
+                <div class="modal-field modal-form-full">
+                    <label>Kata Sandi Awal</label>
+                    <input type="password" name="password" class="modal-input" value="123456" required>
+                </div>
+            </div>
+            <div class="super-modal-footer">
+                <button type="button" class="btn-member-outline" onclick="closeModal('modal-admin-create-member')">Batal</button>
+                <button type="submit" class="btn-member-primary">Simpan Anggota</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- MODAL ADMIN: Edit Data Anggota --}}
+<div class="super-modal-overlay" id="modal-admin-edit-member" onclick="if(event.target === this) closeModal('modal-admin-edit-member')">
+    <div class="super-modal-content">
+        <div class="super-modal-header">
+            <div>
+                <h3 class="super-modal-title">Edit Data Anggota</h3>
+                <p class="super-modal-sub">Perubahan akan tersinkron ke Super Admin dan Portal Anggota.</p>
+            </div>
+            <button type="button" class="super-modal-close" onclick="closeModal('modal-admin-edit-member')"><x-icon name="x" size="18"/></button>
+        </div>
+        <form action="{{ route('admin.member.update') }}" method="POST">
+            @csrf
+            <input type="hidden" name="user_id" id="admin-edit-db-id">
+            <input type="hidden" name="nia" id="admin-edit-nia">
+            <div class="modal-form-grid">
+                <div class="modal-field modal-form-full">
+                    <label>Nama Lengkap</label>
+                    <input type="text" name="name" id="admin-edit-name" class="modal-input" required>
+                </div>
+                <div class="modal-field">
+                    <label>Email</label>
+                    <input type="email" name="email" id="admin-edit-email" class="modal-input" required>
+                </div>
+                <div class="modal-field">
+                    <label>Nomor Telepon / WhatsApp</label>
+                    <input type="text" name="phone" id="admin-edit-phone" class="modal-input">
+                </div>
+                <div class="modal-field">
+                    <label>NIK / NPM</label>
+                    <input type="text" name="nik" id="admin-edit-nik" class="modal-input">
+                </div>
+                <div class="modal-field">
+                    <label>Kategori Pemustaka</label>
+                    <select name="category" id="admin-edit-category" class="modal-select">
+                        <option value="mahasiswa">Mahasiswa</option>
+                        <option value="umum">Masyarakat Umum</option>
+                        <option value="dosen">Dosen / Peneliti</option>
+                        <option value="peneliti">Peneliti Tamu</option>
+                    </select>
+                </div>
+                <div class="modal-field modal-form-full">
+                    <label>Alamat Domisili</label>
+                    <input type="text" name="address" id="admin-edit-address" class="modal-input">
+                </div>
+            </div>
+            <div class="super-modal-footer">
+                <button type="button" class="btn-member-outline" onclick="closeModal('modal-admin-edit-member')">Batal</button>
+                <button type="submit" class="btn-member-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function inspectAdminMember(m) {
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setText('admin-detail-avatar', m.avatar || 'AG');
+        setText('admin-detail-name', m.name || '-');
+        setText('admin-detail-meta', 'ID: ' + (m.nia || '-') + ' • Terdaftar ' + (m.reg_date || '-'));
+        setText('admin-detail-status', m.status_label || 'Aktif');
+        setText('admin-detail-email', m.email || '-');
+        setText('admin-detail-phone', m.phone || '-');
+        setText('admin-detail-address', m.address || 'Belum dilengkapi');
+        setText('admin-detail-valid', m.valid_until || '-');
+        setText('admin-detail-quota', (m.active_loans_count || 0) + ' / ' + (m.borrow_quota || 3) + ' Eksemplar Terpakai');
+        const extForm = document.getElementById('admin-extend-form');
+        if (extForm) {
+            extForm.action = '{{ url("admin/member") }}/' + encodeURIComponent(m.target_id || m.nia) + '/extend';
+        }
+    }
+
+    function openAdminEditMember(m) {
+        document.getElementById('admin-edit-db-id').value = m.db_id || '';
+        document.getElementById('admin-edit-nia').value = m.nia || '';
+        document.getElementById('admin-edit-name').value = m.name || '';
+        document.getElementById('admin-edit-email').value = m.email || '';
+        document.getElementById('admin-edit-phone').value = m.phone || '';
+        document.getElementById('admin-edit-nik').value = m.nik_raw || '';
+        document.getElementById('admin-edit-category').value = m.category || 'umum';
+        document.getElementById('admin-edit-address').value = (m.address && m.address !== 'Belum dilengkapi') ? m.address : '';
+        openModal('modal-admin-edit-member');
+    }
+</script>
 
 {{-- Modal impor anggota: unggah → validasi pratinjau → simpan baris valid. --}}
 <div class="super-modal-overlay member-import-modal" id="member-import-modal" role="dialog" aria-modal="true" aria-labelledby="member-import-title" onclick="if(event.target === this) closeModal('member-import-modal')">

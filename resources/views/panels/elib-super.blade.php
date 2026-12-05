@@ -204,16 +204,20 @@
                                             </a>
                                             <form action="{{ route('super.elib.drm', $item['id'] ?? 1) }}" method="POST" style="display:inline;margin:0">
                                                 @csrf
-                                                <button type="submit" class="sx-btn sx-btn-sm" style="font-weight:700;font-size:11px" title="Ubah Kebijakan Proteksi DRM">
-                                                    {{ !empty($item['drm_enabled']) ? '🛡️ DRM: ON' : '🔓 Open' }}
+                                                <button type="submit" class="sx-btn sx-btn-sm" style="font-weight:700;font-size:11px;display:inline-flex;align-items:center;gap:4px" title="Ubah Kebijakan Proteksi DRM">
+                                                    @if(!empty($item['drm_enabled']))
+                                                        <x-icon name="shield-check" size="12"/> DRM: ON
+                                                    @else
+                                                        <x-icon name="lock" size="12"/> Open
+                                                    @endif
                                                 </button>
                                             </form>
                                             @if(!empty($item['id']) && $item['id'] > 2)
                                             <form action="{{ route('super.elib.delete', $item['id']) }}" method="POST" style="display:inline;margin:0" onsubmit="return confirm('Hapus aset digital {{ addslashes($item['title']) }} dari repositori?')">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="sx-btn sx-btn-sm" style="color:#dc2626;padding:6px 8px;font-size:11px" title="Hapus Aset">
-                                                    ✕
+                                                <button type="submit" class="sx-btn sx-btn-sm" style="color:#dc2626;padding:6px 8px;font-size:11px;display:inline-flex;align-items:center" title="Hapus Aset">
+                                                    <x-icon name="trash" size="12"/>
                                                 </button>
                                             </form>
                                             @endif
@@ -331,7 +335,7 @@
     {{-- MODAL UNGGAH MASTER E-BOOK / JURNAL --}}
     <div class="modal" id="modal-upload-ebook" role="dialog" aria-modal="true" style="display:none" onclick="if(event.target===this)closeModal('modal-upload-ebook')">
         <div class="modal-box" style="background:#fff;border-radius:12px;max-width:540px;width:90%;padding:24px;position:relative">
-            <button class="modal-close" type="button" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:18px;cursor:pointer" onclick="closeModal('modal-upload-ebook')">✕</button>
+            <button class="modal-close" type="button" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:18px;cursor:pointer;display:inline-flex;align-items:center" onclick="closeModal('modal-upload-ebook')"><x-icon name="x" size="16"/></button>
             <div style="font-size:10px;font-weight:700;color:var(--sx-amber);letter-spacing:1px;text-transform:uppercase">SUPER ADMIN • REPOSITORI DIGITAL</div>
             <h2 style="font-size:18px;font-weight:800;color:var(--sx-ink);margin:4px 0 12px">Unggah Master E-Book &amp; Jurnal</h2>
             <form method="POST" action="{{ route('super.elib.create') }}">

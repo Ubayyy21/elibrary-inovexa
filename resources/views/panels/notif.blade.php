@@ -206,7 +206,7 @@
             </div>
 
             <div id="notifEmpty" class="card" style="display:none;background:#fff;padding:32px 20px;border-radius:12px;border:1px dashed var(--ln);text-align:center;color:var(--m);">
-                <div style="font-size:28px;margin-bottom:6px;">🔔</div>
+                <div style="margin-bottom:8px;color:#64748b"><x-icon name="bell" size="28"/></div>
                 <b style="color:var(--t)">Tidak ada notifikasi pada kategori ini</b>
                 <p style="font-size:12px;margin:6px 0 0;">Pilih tab lain untuk melihat pemberitahuan lainnya.</p>
 </div>

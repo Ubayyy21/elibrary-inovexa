@@ -216,11 +216,11 @@
             <div style="font-size:28px;font-weight:800;color:var(--ok);margin-top:4px">Rp 0</div>
             <div style="font-size:12px;color:var(--m);margin-top:2px">Tidak ada denda berjalan. Terima kasih telah mengembalikan koleksi tepat waktu.</div>
         </div>
-        <span class="pill" style="background:#dcebe2;color:var(--ok);font-weight:700">✓ Bebas Tanggungan</span>
+        <span class="pill" style="background:#dcebe2;color:var(--ok);font-weight:700;display:inline-flex;align-items:center;gap:4px"><x-icon name="check" size="12"/> Bebas Tanggungan</span>
     </div>
 
     <div class="card" style="padding:20px;background:#fff">
-        <h3 style="margin:0 0 4px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px"><span>💳</span> Riwayat Tagihan &amp; Pembayaran Denda</h3>
+        <h3 style="margin:0 0 4px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px"><span style="display:inline-flex;align-items:center"><x-icon name="credit-card" size="16"/></span> Riwayat Tagihan &amp; Pembayaran Denda</h3>
         <small style="color:var(--m);font-size:11.5px">Tarif denda keterlambatan Rp 1.000 / hari / eksemplar setelah melewati jatuh tempo.</small>
 
         <div class="tw" style="margin-top:14px">
@@ -237,7 +237,7 @@
                     <td style="font-size:12px"><b>Bumi Manusia</b><br><small style="color:var(--m)">Barcode: BUK-1102-BM</small></td>
                     <td style="font-size:12px">0 hari</td>
                     <td style="font-size:12px">Rp 0</td>
-                    <td><span class="pill" style="background:#dcebe2;color:var(--ok)">✓ Lunas</span></td>
+                    <td><span class="pill" style="background:#dcebe2;color:var(--ok);display:inline-flex;align-items:center;gap:4px"><x-icon name="check" size="11"/> Lunas</span></td>
                 </tr>
             </table>
         </div>
@@ -249,7 +249,7 @@
 {{-- Panel: Riwayat Pengembalian --}}
 <div class="loan-tab-panel" data-panel="pengembalian" style="display:none">
     <div class="card" style="padding:20px;background:#fff">
-        <h3 style="margin:0 0 4px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px"><span>📥</span> Riwayat Pengembalian Buku</h3>
+        <h3 style="margin:0 0 4px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px"><span style="display:inline-flex;align-items:center"><x-icon name="download" size="16"/></span> Riwayat Pengembalian Buku</h3>
         <small style="color:var(--m);font-size:11.5px">Catatan pengembalian koleksi fisik melalui meja sirkulasi maupun Drop-Box RFID.</small>
 
         <div class="tw" style="margin-top:14px">
@@ -270,7 +270,7 @@
                     <td style="font-size:12px">Staf Ratna</td>
                     <td style="font-size:12px">Sangat Baik</td>
                     <td style="font-size:12px">Rp 0</td>
-                    <td><span class="pill" style="background:#e0f2fe;color:#0369a1">✓ Tepat Waktu</span></td>
+                    <td><span class="pill" style="background:#e0f2fe;color:#0369a1;display:inline-flex;align-items:center;gap:4px"><x-icon name="check" size="11"/> Tepat Waktu</span></td>
                 </tr>
                 <tr>
                     <td style="font-size:12px"><b>05 Okt 2026</b><br><small style="color:var(--m)">10:45 WIB</small></td>
@@ -279,7 +279,7 @@
                     <td style="font-size:12px">Staf Budi</td>
                     <td style="font-size:12px">Sangat Baik</td>
                     <td style="font-size:12px">Rp 0</td>
-                    <td><span class="pill" style="background:#e0f2fe;color:#0369a1">✓ Tepat Waktu</span></td>
+                    <td><span class="pill" style="background:#e0f2fe;color:#0369a1;display:inline-flex;align-items:center;gap:4px"><x-icon name="check" size="11"/> Tepat Waktu</span></td>
                 </tr>
             </table>
         </div>
@@ -289,7 +289,7 @@
 {{-- Panel: Aturan Sirkulasi --}}
 <div class="loan-tab-panel" data-panel="aturan" style="display:none">
     <div class="card" style="padding:20px;background:#fff">
-        <h3 style="margin:0 0 4px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px"><span>📘</span> Aturan Sirkulasi Perpustakaan</h3>
+        <h3 style="margin:0 0 4px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px"><span style="display:inline-flex;align-items:center"><x-icon name="book-open" size="16"/></span> Aturan Sirkulasi Perpustakaan</h3>
         <small style="color:var(--m);font-size:11.5px">Ketentuan layanan peminjaman dan pengembalian koleksi Perpustakaan Inovexa.</small>
 
         <ul style="margin:16px 0 0;padding-left:18px;font-size:12.5px;color:var(--m);display:flex;flex-direction:column;gap:10px;line-height:1.55">

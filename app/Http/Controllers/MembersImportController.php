@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Support\Library;
 use App\Support\MemberImport;
+use App\Support\UserDirectory;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -134,6 +137,36 @@ class MembersImportController extends Controller
         }
 
         $result = $lib->registerImportedMembers($members, (string) $pending['filename']);
+
+        if (UserDirectory::available()) {
+            $memberRoleId = UserDirectory::roleId('member');
+            foreach ($result['members'] as $idx => $createdRow) {
+                $rawMember = $members[$idx] ?? [];
+                $email = $lib->importedProfile($createdRow['id'])['email'] ?? ($createdRow['id'].'@inovexa.id');
+                if (! User::where('member_number', $createdRow['id'])->orWhere('email', $email)->exists()) {
+                    User::create([
+                        'role_id' => $memberRoleId,
+                        'member_number' => $createdRow['id'],
+                        'nik' => $createdRow['nik'],
+                        'name' => $createdRow['name'],
+                        'email' => $email,
+                        'password' => ($rawMember['password'] ?? '') !== '' ? $rawMember['password'] : MemberImport::DEFAULT_PASSWORD,
+                        'phone' => $rawMember['phone'] ?? null,
+                        'category' => UserDirectory::normalizeCategory($rawMember['category'] ?? 'umum'),
+                        'address' => $rawMember['address'] ?? null,
+                        'borrow_quota' => 3,
+                        'repo_access' => 'Standar OPAC',
+                        'fine_dispensation' => 'Nonaktif (Standar)',
+                        'auth_type' => 'Standard Auth',
+                        'valid_until' => Carbon::today()->addYears(2)->toDateString(),
+                        'is_verified' => true,
+                        'status' => 'active',
+                    ]);
+                }
+            }
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->save();
+        }
 
         $this->forgetPending();
 

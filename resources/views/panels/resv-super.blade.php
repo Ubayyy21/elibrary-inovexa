@@ -321,8 +321,8 @@
                                         <form action="{{ route('super.reservation.status', $rId) }}" method="POST" style="display:inline;margin:0">
                                             @csrf
                                             <input type="hidden" name="status" value="ready">
-                                            <button type="submit" class="sx-btn sx-btn-sm" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0" title="Setujui dan beri tahu pemustaka">
-                                                ✓ Siap Ambil
+                                            <button type="submit" class="sx-btn sx-btn-sm" style="background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;display:inline-flex;align-items:center;gap:4px" title="Setujui dan beri tahu pemustaka">
+                                                <x-icon name="check" size="12"/> Siap Ambil
                                             </button>
                                         </form>
                                         @endif
@@ -330,8 +330,8 @@
                                         <form action="{{ route('super.reservation.status', $rId) }}" method="POST" style="display:inline;margin:0" onsubmit="return confirm('Batalkan reservasi ini?')">
                                             @csrf
                                             <input type="hidden" name="status" value="cancelled">
-                                            <button type="submit" class="sx-btn sx-btn-sm" style="background:#fee2e2;color:#dc2626;border:1px solid #fecaca" title="Batalkan reservasi">
-                                                ✕ Batal
+                                            <button type="submit" class="sx-btn sx-btn-sm" style="background:#fee2e2;color:#dc2626;border:1px solid #fecaca;display:inline-flex;align-items:center;gap:4px" title="Batalkan reservasi">
+                                                <x-icon name="x" size="12"/> Batal
                                             </button>
                                         </form>
                                         @endif
@@ -390,7 +390,7 @@
                     <div class="sx-row">
                         <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#075e54">
                             <span style="width:8px;height:8px;border-radius:50%;background:#25d366;display:inline-block"></span>
-                            &#127963; Perpustakaan Inovexa (Official)
+                            <x-icon name="landmark" size="12"/> Perpustakaan Inovexa (Official)
                         </span>
                         <span style="font-family:'Liberation Mono',monospace;font-size:10px;color:#6b7280">11:25</span>
                     </div>
@@ -398,7 +398,7 @@
                     <div style="background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:13px;line-height:1.62;color:#111b21">
                         <p style="margin:0 0 4px">Halo <b>Kevin Wijaya</b>,</p>
                         <p style="margin:0">Buku pesanan reservasi Anda:</p>
-                        <p style="margin:0">&#128214; <b>Atomic Habits</b> (Call: 158.1 CLE)</p>
+                        <p style="margin:0;display:flex;align-items:center;gap:6px"><x-icon name="book-open" size="13"/> <b>Atomic Habits</b> (Call: 158.1 CLE)</p>
                         <p style="margin:0 0 10px">sudah siap diambil di <b>Smart Locker Gate B, Box #08</b>.</p>
 
                         <div style="background:var(--sx-bg);border-radius:4px;padding:8px;margin-bottom:10px">
@@ -410,7 +410,7 @@
                             Batas Waktu Pengambilan: <b style="color:var(--sx-red)">20 Okt 2026, 20:00 WIB</b>.
                             Setelah batas tersebut, pesanan otomatis dialihkan ke antrean berikutnya.
                         </p>
-                        <div style="text-align:right;font-size:10px;color:#9ca3af;margin-top:6px">11:25 WIB &#10003;&#10003;</div>
+                        <div style="text-align:right;font-size:10px;color:#9ca3af;margin-top:6px;display:flex;align-items:center;justify-content:flex-end;gap:3px">11:25 WIB <x-icon name="check" size="11"/></div>
                     </div>
                 </div>
 

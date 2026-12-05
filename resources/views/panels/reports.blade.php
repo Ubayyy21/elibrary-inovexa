@@ -98,10 +98,10 @@
                 <input type="text" placeholder="Cari data anggota, ISBN buku, barcode transaksi..." style="width:100%;padding:6px 10px 6px 30px;border:1px solid var(--ln);border-radius:6px;font-size:11px">
             </div>
             <select style="padding:6px 10px;border:1px solid var(--ln);border-radius:6px;font-size:11px;background:#fff">
-                <option><x-icon name="calendar"/> Bulan Ini: Oktober 2026</option>
+                <option>Bulan Ini: Oktober 2026</option>
             </select>
             <select style="padding:6px 10px;border:1px solid var(--ln);border-radius:6px;font-size:11px;background:#fff">
-                <option><x-icon name="download"/> Semua Format</option>
+                <option>Semua Format</option>
             </select>
             <button style="background:#153223;color:#fff;border:none;padding:7px 14px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">Terapkan Filter</button>
         </div>

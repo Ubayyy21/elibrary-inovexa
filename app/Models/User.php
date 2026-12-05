@@ -15,11 +15,22 @@ class User extends Authenticatable
     protected $fillable = [
         'role_id',
         'member_number',
+        'nik',
         'name',
         'email',
         'password',
         'phone',
+        'category',
+        'address',
+        'borrow_quota',
+        'repo_access',
+        'fine_dispensation',
+        'auth_type',
+        'valid_until',
+        'is_verified',
         'status',
+        'last_login_at',
+        'session_revoked_at',
     ];
 
     protected $hidden = [
@@ -32,6 +43,11 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'borrow_quota' => 'integer',
+            'valid_until' => 'date',
+            'is_verified' => 'boolean',
+            'last_login_at' => 'datetime',
+            'session_revoked_at' => 'datetime',
         ];
     }
 

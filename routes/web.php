@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 // Publik
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/katalog', [HomeController::class, 'catalog'])->name('catalog');
 Route::post('/reservasi/{id}', [HomeController::class, 'reserve'])->whereNumber('id')->name('reserve');
 
 // Auth & Akses Akun
@@ -62,6 +63,12 @@ Route::middleware(EnsureRole::class.':admin,super')->group(function () {
     Route::post('/sirkulasi', [DashboardController::class, 'lend'])->name('lend');
     Route::post('/sirkulasi/{id}/kembali', [DashboardController::class, 'giveBack'])->whereNumber('id')->name('return');
     Route::post('/stok', [DashboardController::class, 'addBook'])->name('stock.add');
+
+    // Pengelolaan Anggota oleh Admin Pegawai / Super Admin
+    Route::post('/admin/member/create', [DashboardController::class, 'adminCreateMember'])->name('admin.member.create');
+    Route::post('/admin/member/update', [DashboardController::class, 'adminUpdateMember'])->name('admin.member.update');
+    Route::post('/admin/member/{nia}/verify', [DashboardController::class, 'adminVerifyMember'])->name('admin.member.verify');
+    Route::post('/admin/member/{nia}/extend', [DashboardController::class, 'adminExtendMember'])->name('admin.member.extend');
 });
 
 // Super Admin
@@ -72,6 +79,7 @@ Route::middleware(EnsureRole::class.':super')->group(function () {
     // Modul 2: Kelola & Hak Akses Pengguna
     Route::post('/super/user/create', [DashboardController::class, 'superCreateUser'])->name('super.user.create');
     Route::post('/super/user/update', [DashboardController::class, 'superUpdateUser'])->name('super.user.update');
+    Route::post('/super/user/bulk', [DashboardController::class, 'superBulkUserAction'])->name('super.user.bulk');
     Route::delete('/super/user/{id}', [DashboardController::class, 'superDeleteUser'])->name('super.user.delete');
     Route::post('/super/user/{id}/toggle', [DashboardController::class, 'superToggleUser'])->name('super.user.toggle');
     Route::post('/super/user/{id}/reset-password', [DashboardController::class, 'superResetPassword'])->name('super.user.reset_password');
@@ -84,6 +92,8 @@ Route::middleware(EnsureRole::class.':super')->group(function () {
 
     // Modul 3: Kelola Data Anggota
     Route::post('/super/member/register', [DashboardController::class, 'superRegisterMember'])->name('super.member.register');
+    Route::post('/super/member/update', [DashboardController::class, 'superUpdateMember'])->name('super.member.update');
+    Route::post('/super/member/bulk', [DashboardController::class, 'superBulkMemberAction'])->name('super.member.bulk');
     Route::post('/super/member/quota', [DashboardController::class, 'superUpdateMemberQuota'])->name('super.member.quota');
     Route::post('/super/member/verify/{nia}', [DashboardController::class, 'superVerifyMember'])->name('super.member.verify');
     Route::post('/super/member/{nia}/toggle', [DashboardController::class, 'superToggleMember'])->name('super.member.toggle');

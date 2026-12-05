@@ -86,11 +86,11 @@
     </section>
 
     <section class="sec" id="katalog">
-        <div class="row">
-            <div><div class="lbl">KATALOG TERPILIH</div><h2>Koleksi Pilihan &amp; Hasil Pencarian</h2></div>
-            <a href="{{ route('home', ['all' => 1]) }}#katalog">Lihat Semua Katalog <x-icon name="chevron-right"/></a>
+        <div class="row" style="margin-bottom:18px">
+            <div><div class="lbl">KATALOG TERPILIH</div><h2 style="margin:4px 0 0">{{ $q !== '' || $topic !== '' ? 'Koleksi Pilihan & Hasil Pencarian' : 'Koleksi Pilihan Minggu Ini' }}</h2></div>
+            <a class="home-more-link" href="{{ route('catalog', array_filter(['q' => $q, 'topic' => $topic])) }}">Selengkapnya <x-icon name="chevron-right"/></a>
         </div>
-        <div class="g3" id="grid">
+        <div class="g3 home-featured-grid" id="grid">
             @forelse($books as $b)
                 @include('partials.book-card')
             @empty

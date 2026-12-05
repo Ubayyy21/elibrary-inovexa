@@ -137,27 +137,27 @@
             </div>
 
             {{-- Filter Bar --}}
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;background:#f8fafc;padding:10px;border-radius:8px">
+            @php
+                $aPag = $auditPagination ?? null;
+                $aLogs = $aPag ? $aPag['rows'] : ($lib->auditLogs ?? []);
+                $aPaginator = $aPag ? $aPag['paginator'] : null;
+                $aFilters = $aPag ? $aPag['filters'] : ['q' => '', 'level' => 'all'];
+            @endphp
+            <form method="GET" action="{{ route('dashboard', 'sys') }}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;background:#f8fafc;padding:10px;border-radius:8px">
                 <div style="flex:1;min-width:200px;position:relative">
                     <x-icon name="search" size="14" style="position:absolute;left:11px;top:9px;color:#94a3b8"/>
-                    <input type="text" placeholder="Cari IP, Aktor, Modul, Event ID..." style="width:100%;padding:7px 12px 7px 32px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;outline:none;background:#fff">
+                    <input type="text" name="q" value="{{ $aFilters['q'] }}" placeholder="Cari IP, Aktor, Modul, Event ID..." style="width:100%;padding:7px 12px 7px 32px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;outline:none;background:#fff">
                 </div>
                 <div>
-                    <select style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#fff;color:#334151">
-                        <option>Level: Semua Tingkat</option>
-                        <option>Info / Normal</option>
-                        <option>Peringatan</option>
-                        <option>Kritis / Blokir</option>
+                    <select name="level" onchange="this.form.submit()" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#fff;color:#334151">
+                        <option value="all" {{ $aFilters['level'] === 'all' ? 'selected' : '' }}>Level: Semua Tingkat</option>
+                        <option value="info" {{ $aFilters['level'] === 'info' ? 'selected' : '' }}>Info / Normal</option>
+                        <option value="success" {{ $aFilters['level'] === 'success' ? 'selected' : '' }}>Sukses / Verified</option>
+                        <option value="warning" {{ $aFilters['level'] === 'warning' ? 'selected' : '' }}>Peringatan</option>
                     </select>
                 </div>
-                <div>
-                    <select style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#fff;color:#334151">
-                        <option><x-icon name="calendar"/> Hari Ini</option>
-                        <option>7 Hari Terakhir</option>
-                        <option>Bulan Ini</option>
-                    </select>
-                </div>
-            </div>
+                <button type="submit" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#fff;color:#334151;font-weight:600;cursor:pointer">Filter</button>
+            </form>
 
             {{-- Tabel Audit --}}
             <div style="overflow-x:auto">
@@ -172,7 +172,7 @@
                         </tr>
                     </thead>
                     <tbody style="color:#1e293b">
-                        @forelse($lib->auditLogs as $log)
+                        @forelse($aLogs as $log)
                         @php
                             $actorInitials = strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', $log['actor'] ?? 'SY'), 0, 2)) ?: 'SY';
                             $lvl = $log['level'] ?? 'info';
@@ -185,11 +185,6 @@
                                 'warning', 'error' => '#991b1b',
                                 'success' => '#166534',
                                 default => '#334151'
-                            };
-                            $labelStatus = match($lvl) {
-                                'warning', 'error' => '⚠️ PERINGATAN',
-                                'success' => '● SUKSES (Verified)',
-                                default => '✓ TERCATAT'
                             };
                         @endphp
                         <tr style="border-bottom:1px solid #f1f5f9">
@@ -215,92 +210,17 @@
                                 <span style="font-size:10px;color:#64748b">Verified Host IP</span>
                             </td>
                             <td style="padding:12px 8px;text-align:right">
-                                <span style="background:{{ $bgStatus }};color:{{ $colorStatus }};font-size:10.5px;padding:3px 8px;border-radius:6px;font-weight:700;display:inline-block">{{ $labelStatus }}</span>
+                                <span style="background:{{ $bgStatus }};color:{{ $colorStatus }};font-size:10.5px;padding:3px 8px;border-radius:6px;font-weight:700;display:inline-flex;align-items:center;gap:4px">
+                                    @if($lvl === 'warning' || $lvl === 'error')
+                                        <x-icon name="triangle-alert" size="11"/> PERINGATAN
+                                    @elseif($lvl === 'success')
+                                        <x-icon name="circle-check" size="11"/> SUKSES (Verified)
+                                    @else
+                                        <x-icon name="check" size="11"/> TERCATAT
+                                    @endif
+                                </span>
                             </td>
                         </tr>
-<<<<<<< HEAD
-
-                        <tr style="border-bottom:1px solid #f1f5f9">
-                            <td style="padding:12px 8px">
-                                <strong style="color:#0f172a">10:45:02</strong><br>
-                                <span style="font-size:10.5px;color:#64748b">26 Okt 2026</span>
-                            </td>
-                            <td style="padding:12px 8px">
-                                <div style="display:flex;align-items:center;gap:6px">
-                                    <span style="width:24px;height:24px;background:#0284c7;color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700">BS</span>
-                                    <div>
-                                        <strong style="font-size:11.5px">Budi Santoso</strong><br>
-                                        <span style="font-size:10px;color:#64748b">Admin Pegawai Sirkulasi</span>
-                                    </div>
-                                </div>
-                            </td>
-                            <td style="padding:12px 8px">
-                                <span style="background:#f1f5f9;color:#334151;font-size:10.5px;padding:2px 6px;border-radius:4px;font-weight:600">Sirkulasi &amp; Denda</span><br>
-                                <span style="color:#0f172a;font-weight:500">Penerimaan Tunai KW-2026-1025-0144 Rp 4.000</span>
-                            </td>
-                            <td style="padding:12px 8px">
-                                <code style="font-size:11px;background:#f8fafc;padding:2px 6px;border-radius:4px;border:1px solid #e2e8f0">192.168.1.182</code><br>
-                                <span style="font-size:10px;color:#64748b">Terminal Loket #03</span>
-                            </td>
-                            <td style="padding:12px 8px;text-align:right">
-                                <span style="background:#fef3c7;color:#92400e;font-size:10.5px;padding:3px 8px;border-radius:6px;font-weight:700;display:inline-block"><x-icon name="check"/> TERVALIDASI</span>
-                            </td>
-                        </tr>
-
-                        <tr style="border-bottom:1px solid #f1f5f9">
-                            <td style="padding:12px 8px">
-                                <strong style="color:#0f172a">03:15:00</strong><br>
-                                <span style="font-size:10.5px;color:#64748b">26 Okt 2026</span>
-                            </td>
-                            <td style="padding:12px 8px">
-                                <div style="display:flex;align-items:center;gap:6px">
-                                    <span style="width:24px;height:24px;background:#475569;color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700">CB</span>
-                                    <div>
-                                        <strong style="font-size:11.5px">Daemon Cron Backup</strong><br>
-                                        <span style="font-size:10px;color:#64748b">System Automation</span>
-                                    </div>
-                                </div>
-                            </td>
-                            <td style="padding:12px 8px">
-                                <span style="background:#f1f5f9;color:#334151;font-size:10.5px;padding:2px 6px;border-radius:4px;font-weight:600">Backup Database</span><br>
-                                <span style="color:#0f172a;font-weight:500">Otomatis Snapshot Harian db_inovexa_prod</span>
-                            </td>
-                            <td style="padding:12px 8px">
-                                <code style="font-size:11px;background:#f8fafc;padding:2px 6px;border-radius:4px;border:1px solid #e2e8f0">db-master-01</code><br>
-                                <span style="font-size:10px;color:#64748b">Buster Internal Pools</span>
-                            </td>
-                            <td style="padding:12px 8px;text-align:right">
-                                <span style="background:#dcfce7;color:#166534;font-size:10.5px;padding:3px 8px;border-radius:6px;font-weight:700;display:inline-block">● SUKSES (4.2 GB)</span>
-                            </td>
-                        </tr>
-
-                        <tr style="border-bottom:1px solid #f1f5f9">
-                            <td style="padding:12px 8px">
-                                <strong style="color:#0f172a">07:42:19</strong><br>
-                                <span style="font-size:10.5px;color:#64748b">26 Okt 2026</span>
-                            </td>
-                            <td style="padding:12px 8px">
-                                <div style="display:flex;align-items:center;gap:6px">
-                                    <span style="width:24px;height:24px;background:#dc2626;color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700"><x-icon name="triangle-alert"/></span>
-                                    <div>
-                                        <strong style="font-size:11.5px">Sistem Deteksi Anomali</strong><br>
-                                        <span style="font-size:10px;color:#dc2626">IDS / IPS Sensor</span>
-                                    </div>
-                                </div>
-                            </td>
-                            <td style="padding:12px 8px">
-                                <span style="background:#fef2f2;color:#b91c1c;font-size:10.5px;padding:2px 6px;border-radius:4px;font-weight:600">Autentikasi</span><br>
-                                <span style="color:#0f172a;font-weight:500">Brute Force Blocked (3x gagal login NIM 24670082)</span>
-                            </td>
-                            <td style="padding:12px 8px">
-                                <code style="font-size:11px;background:#fef2f2;color:#b91c1c;padding:2px 6px;border-radius:4px;border:1px solid #fecaca">114.124.8.90</code><br>
-                                <span style="font-size:10px;color:#64748b">Public ISP (Cellular IP)</span>
-                            </td>
-                            <td style="padding:12px 8px;text-align:right">
-                                <span style="background:#fee2e2;color:#991b1b;font-size:10.5px;padding:3px 8px;border-radius:6px;font-weight:700;display:inline-block"><x-icon name="ban"/> BLOCKED / SUSPENDED</span>
-                            </td>
-                        </tr>
-
                         @empty
                         <tr>
                             <td colspan="5" style="text-align:center;padding:20px;color:#64748b">Belum ada catatan log aktivitas.</td>
@@ -312,16 +232,26 @@
 
             {{-- Pagination & Summary --}}
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b">
-                <span>Menampilkan <b>{{ count($lib->auditLogs) }}</b> entri audit trail forensik real-time</span>
-                <div style="display:flex;gap:4px;align-items:center">
-                    <span style="color:#94a3b8">Sebelumnya</span>
-                    <button type="button" style="background:#153223;color:#fff;border:none;width:26px;height:26px;border-radius:4px;font-weight:700">1</button>
-                    <button type="button" style="background:#f1f5f9;color:#334151;border:1px solid #cbd5e1;width:26px;height:26px;border-radius:4px">2</button>
-                    <button type="button" style="background:#f1f5f9;color:#334151;border:1px solid #cbd5e1;width:26px;height:26px;border-radius:4px">3</button>
-                    <span>...</span>
-                    <button type="button" style="background:#f1f5f9;color:#334151;border:1px solid #cbd5e1;padding:0 8px;height:26px;border-radius:4px">285k</button>
-                    <span style="color:#0f172a;font-weight:600">Selanjutnya</span>
-                </div>
+                @if($aPaginator)
+                    <span>Menampilkan {{ $aPaginator->firstItem() ?? 0 }}–{{ $aPaginator->lastItem() ?? 0 }} dari <b>{{ $aPaginator->total() }}</b> entri audit trail</span>
+                    <div style="display:flex;gap:4px;align-items:center">
+                        @if($aPaginator->onFirstPage())
+                            <span style="color:#94a3b8;padding:4px 8px">Sebelumnya</span>
+                        @else
+                            <a href="{{ $aPaginator->previousPageUrl() }}" style="color:#0f172a;font-weight:600;text-decoration:none;padding:4px 8px">Sebelumnya</a>
+                        @endif
+                        @for($p = 1; $p <= $aPaginator->lastPage(); $p++)
+                            <a href="{{ $aPaginator->url($p) }}" style="{{ $aPaginator->currentPage() === $p ? 'background:#153223;color:#fff;' : 'background:#f1f5f9;color:#334151;border:1px solid #cbd5e1;' }}width:26px;height:26px;border-radius:4px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none">{{ $p }}</a>
+                        @endfor
+                        @if($aPaginator->hasMorePages())
+                            <a href="{{ $aPaginator->nextPageUrl() }}" style="color:#0f172a;font-weight:600;text-decoration:none;padding:4px 8px">Selanjutnya</a>
+                        @else
+                            <span style="color:#94a3b8;padding:4px 8px">Selanjutnya</span>
+                        @endif
+                    </div>
+                @else
+                    <span>Menampilkan <b>{{ count($lib->auditLogs) }}</b> entri audit trail forensik real-time</span>
+                @endif
             </div>
         </div>
 

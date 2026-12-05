@@ -2,8 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Support\Library;
+use App\Support\UserDirectory;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DashboardController extends Controller
@@ -11,12 +16,22 @@ class DashboardController extends Controller
     public function show(Request $request, ?string $menu = 'ov')
     {
         $u = session('user');
+        $role = $u['role'] ?? 'member';
         $lib = Library::load();
-        $menus = Library::MENU[$u['role'] ?? 'member'];
+        $menus = Library::MENU[$role] ?? Library::MENU['member'];
         $menu = $menu ?: 'ov';
 
-        if (! in_array($menu, array_column($menus, 0), true)) {
+        $allowedMenus = array_column($menus, 0);
+        if ($menu !== 'cat' && ! in_array($menu, $allowedMenus, true)) {
+            $restrictedMenus = ['users', 'mem', 'sys', 'circ', 'stock', 'circ_return', 'fines', 'reports', 'roles', 'resv', 'elib', 'loans', 'card'];
+            if (in_array($menu, $restrictedMenus, true)) {
+                abort(403, 'Anda tidak memiliki hak akses ke modul ini.');
+            }
             $menu = 'ov';
+        }
+
+        if (UserDirectory::available()) {
+            UserDirectory::syncLibraryFromDatabase($lib);
         }
 
         $my = array_values(array_filter($lib->loans, fn ($l) => ($l['w'] ?? '') === ($u['n'] ?? '')));
@@ -31,7 +46,7 @@ class DashboardController extends Controller
         if ($menu === 'cat') {
             $catalogBooks = array_values(array_filter($catalogBooks, function (array $book) use ($catalogQuery, $catalogCategory): bool {
                 $matchesCategory = $catalogCategory === '' || $book['c'] === $catalogCategory;
-                $searchableText = strtolower(implode(' ', [$book['t'], $book['a'], $book['c'], $book['s']]));
+                $searchableText = strtolower(implode(' ', [$book['t'] ?? '', $book['a'] ?? '', $book['c'] ?? '', $book['s'] ?? '', $book['isbn'] ?? '']));
                 $matchesQuery = $catalogQuery === '' || str_contains($searchableText, strtolower($catalogQuery));
 
                 return $matchesCategory && $matchesQuery;
@@ -52,9 +67,15 @@ class DashboardController extends Controller
         $catalogCategories = array_values(array_unique(array_map(fn (array $book): string => $book['c'], $lib->books)));
         $superStats = $lib->getSuperStats();
 
+        $userManagement = $this->buildUserManagementData($request, $lib, $u);
+        $memberManagement = $this->buildMemberManagementData($request, $lib);
+        $memberProfile = $this->buildMemberProfileData($u);
+        $auditPagination = $this->buildAuditLogPagination($request, $lib);
+
         return view('dashboard', compact(
             'u', 'lib', 'menus', 'menu', 'my', 'mr', 'notifications', 'notifCount',
-            'catalogBooks', 'catalogCategories', 'catalogQuery', 'catalogCategory', 'catalogSort', 'superStats'
+            'catalogBooks', 'catalogCategories', 'catalogQuery', 'catalogCategory', 'catalogSort', 'superStats',
+            'userManagement', 'memberManagement', 'memberProfile', 'auditPagination'
         ));
     }
 
@@ -103,15 +124,61 @@ class DashboardController extends Controller
 
     public function updateProfile(Request $request)
     {
+        $sessionUser = session('user', []);
+        $dbUser = null;
+
+        if (UserDirectory::available()) {
+            $dbUser = ! empty($sessionUser['db_id'])
+                ? User::find($sessionUser['db_id'])
+                : UserDirectory::findUser($sessionUser['id'] ?? '');
+        }
+
         $data = $request->validate([
-            'email' => 'nullable|string|email|max:100',
+            'name' => 'nullable|string|min:3|max:100',
+            'email' => [
+                'nullable',
+                'string',
+                'email',
+                'max:100',
+                $dbUser ? Rule::unique('users', 'email')->ignore($dbUser->id) : 'nullable',
+            ],
             'phone' => 'nullable|string|max:30',
             'address' => 'nullable|string|max:300',
         ]);
 
+        if ($dbUser) {
+            $updates = [];
+            if (! empty($data['email'])) {
+                $updates['email'] = trim($data['email']);
+            }
+            if (! empty($data['phone'])) {
+                $updates['phone'] = trim($data['phone']);
+            }
+            if (! empty($data['address'])) {
+                $updates['address'] = trim($data['address']);
+            }
+
+            if ($updates !== []) {
+                $dbUser->update($updates);
+                $dbUser->refresh();
+
+                $lib = Library::load();
+                UserDirectory::syncLibraryFromDatabase($lib);
+                $lib->logAudit('Direktori', $dbUser->name, 'Pembaruan Profil Anggota', 'Anggota memperbarui data profil kontak/domisili di basis data.');
+                $lib->save();
+
+                $sessionUser['email'] = $dbUser->email;
+                session(['user' => $sessionUser]);
+            }
+
+            session(['member_profile' => UserDirectory::toPanelRow($dbUser, $dbUser->id)]);
+
+            return redirect()->route('dashboard', 'card')->with('toast', 'Data profil keanggotaan berhasil disimpan ke basis data!');
+        }
+
         $profile = session('member_profile', [
-            'name' => 'Herdman',
-            'nia' => 'INX-2026-08912',
+            'name' => $sessionUser['n'] ?? 'Herdman',
+            'nia' => $sessionUser['id'] ?? 'INX-2026-08912',
             'nik' => '3374*********01',
             'email' => 'herdman.library@inovexa.id',
             'phone' => '+62 812-3456-7890',
@@ -208,37 +275,126 @@ class DashboardController extends Controller
 
     public function superCreateUser(Request $request)
     {
+        $idCodeInput = trim((string) ($request->input('id_code') ?: $request->input('code')));
+        $request->merge(['id_code' => $idCodeInput]);
+
         $data = $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|max:100',
-            'id_code' => 'required|string|max:50',
+            'name' => 'required|string|min:2|max:100',
+            'email' => [
+                'required',
+                'email',
+                'max:100',
+                UserDirectory::available() ? Rule::unique('users', 'email') : 'nullable',
+            ],
+            'id_code' => [
+                'required',
+                'string',
+                'max:50',
+                UserDirectory::available() ? Rule::unique('users', 'member_number') : 'nullable',
+            ],
             'role' => 'required|string|in:super,admin,member',
-            'password' => 'nullable|string|min:4',
+            'password' => 'nullable|string|min:4|max:100',
             'auth_type' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:30',
+        ], [
+            'email.unique' => 'Email SSO tersebut sudah digunakan akun lain.',
+            'id_code.unique' => 'Nomor Induk / ID akun tersebut sudah terdaftar.',
         ]);
 
         $lib = Library::load();
-        $lib->createUser($data);
 
-        return redirect()->route('dashboard', 'users')->with('toast', 'Akun pengguna baru berhasil diterbitkan!');
+        if (UserDirectory::available()) {
+            UserDirectory::ensureCoreAccounts();
+            $dbUser = User::create([
+                'role_id' => UserDirectory::roleId($data['role']),
+                'member_number' => $data['id_code'],
+                'nik' => $data['id_code'],
+                'name' => trim($data['name']),
+                'email' => mb_strtolower(trim($data['email'])),
+                'password' => ! empty($data['password']) ? $data['password'] : 'InovexaPass2026!',
+                'phone' => $data['phone'] ?? null,
+                'category' => $data['role'] === 'member' ? 'umum' : $data['role'],
+                'borrow_quota' => $data['role'] === 'member' ? 3 : 10,
+                'repo_access' => $data['role'] === 'member' ? 'Standar OPAC' : 'Diizinkan (Full)',
+                'fine_dispensation' => 'Nonaktif (Standar)',
+                'auth_type' => $data['auth_type'] ?? ($data['role'] === 'super' ? 'Hardware Key FIDO2' : ($data['role'] === 'admin' ? 'Authenticator App' : 'Standard Auth')),
+                'valid_until' => Carbon::today()->addYears(3)->toDateString(),
+                'is_verified' => true,
+                'status' => 'active',
+            ]);
+
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Keamanan', session('user')['n'] ?? 'Super Admin', 'Tambah Akun Pengguna', 'Menerbitkan akun baru ke basis data: '.$dbUser->name.' ('.$dbUser->member_number.')');
+            $lib->save();
+        } else {
+            $lib->createUser($data);
+        }
+
+        return redirect()->route('dashboard', 'users')->with('toast', 'Akun pengguna baru berhasil diterbitkan dan disimpan ke basis data!');
     }
 
     public function superUpdateUser(Request $request)
     {
-        $id = trim((string) $request->input('id_code'));
+        $idCodeInput = trim((string) ($request->input('id_code') ?: $request->input('code')));
+        $request->merge(['id_code' => $idCodeInput]);
+
+        $dbUser = null;
+        if (UserDirectory::available()) {
+            $dbUser = $request->filled('user_id')
+                ? User::find($request->input('user_id'))
+                : UserDirectory::findUser($idCodeInput);
+        }
+
         $data = $request->validate([
-            'id_code' => 'required|string',
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|max:100',
+            'id_code' => 'required|string|max:50',
+            'name' => 'required|string|min:2|max:100',
+            'email' => [
+                'required',
+                'email',
+                'max:100',
+                $dbUser ? Rule::unique('users', 'email')->ignore($dbUser->id) : 'nullable',
+            ],
             'role' => 'required|string|in:super,admin,member',
             'phone' => 'nullable|string|max:30',
             'auth_type' => 'nullable|string|max:100',
-            'password' => 'nullable|string|min:4',
+            'status' => 'nullable|string|in:active,inactive,suspended',
+            'password' => 'nullable|string|min:4|max:100',
         ]);
 
         $lib = Library::load();
-        $lib->updateUser($id, $data);
+
+        if ($dbUser) {
+            $sessionDbId = session('user')['db_id'] ?? null;
+            $newStatus = ($data['status'] ?? $dbUser->status) === 'active' ? 'active' : 'suspended';
+            if ($sessionDbId && $dbUser->id === (int) $sessionDbId && $newStatus !== 'active') {
+                return back()->with('toast', 'Gagal: Anda tidak dapat menonaktifkan akun Anda sendiri.');
+            }
+
+            $updates = [
+                'name' => trim($data['name']),
+                'email' => mb_strtolower(trim($data['email'])),
+                'phone' => $data['phone'] ?? $dbUser->phone,
+                'role_id' => UserDirectory::roleId($data['role']),
+                'auth_type' => $data['auth_type'] ?? $dbUser->auth_type,
+                'status' => $newStatus,
+            ];
+
+            if (! empty($data['password'])) {
+                $updates['password'] = $data['password'];
+            }
+            if ($newStatus === 'suspended') {
+                $updates['session_revoked_at'] = now();
+            }
+
+            $dbUser->update($updates);
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Keamanan', session('user')['n'] ?? 'Super Admin', 'Ubah Data Akun', 'Memperbarui kredensial akun '.$dbUser->name.' ('.$idCodeInput.') di basis data.');
+            $lib->save();
+
+            return redirect()->route('dashboard', 'users')->with('toast', 'Data akun kredensial berhasil diperbarui di basis data!');
+        }
+
+        $lib->updateUser($idCodeInput, $data);
 
         return redirect()->route('dashboard', 'users')->with('toast', 'Data akun kredensial berhasil diperbarui!');
     }
@@ -246,6 +402,33 @@ class DashboardController extends Controller
     public function superDeleteUser(string $id)
     {
         $lib = Library::load();
+
+        if (UserDirectory::available()) {
+            $dbUser = UserDirectory::findUser($id);
+            if (! $dbUser) {
+                return back()->with('toast', 'Gagal: Akun pengguna tidak ditemukan di basis data.');
+            }
+
+            $sessionDbId = session('user')['db_id'] ?? null;
+            if ($dbUser->member_number === 'SA-001' || ($sessionDbId && $dbUser->id === (int) $sessionDbId)) {
+                return back()->with('toast', 'Gagal: Akun Super Admin Root atau akun yang sedang login tidak dapat dihapus!');
+            }
+
+            if ($dbUser->loans()->exists() || $dbUser->administeredLoans()->exists() || $dbUser->reservations()->exists()) {
+                return back()->with('toast', 'Gagal: Akun memiliki riwayat transaksi sirkulasi/reservasi. Gunakan tombol Nonaktifkan Akun untuk menjaga integritas audit.');
+            }
+
+            $deletedName = $dbUser->name;
+            $deletedCode = $dbUser->member_number ?: (string) $dbUser->id;
+            $dbUser->delete();
+
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Keamanan', session('user')['n'] ?? 'Super Admin', 'Hapus Akun Pengguna', 'Menghapus permanen akun: '.$deletedName.' ('.$deletedCode.')');
+            $lib->save();
+
+            return redirect()->route('dashboard', 'users')->with('toast', 'Akun berhasil dihapus permanen dari basis data.');
+        }
+
         $success = $lib->deleteUser($id);
 
         if (! $success) {
@@ -258,6 +441,32 @@ class DashboardController extends Controller
     public function superToggleUser(string $id)
     {
         $lib = Library::load();
+
+        if (UserDirectory::available()) {
+            $dbUser = UserDirectory::findUser($id);
+            if (! $dbUser) {
+                return back()->with('toast', 'Gagal: Akun pengguna tidak ditemukan.');
+            }
+
+            $sessionDbId = session('user')['db_id'] ?? null;
+            if ($sessionDbId && $dbUser->id === (int) $sessionDbId) {
+                return back()->with('toast', 'Gagal: Anda tidak dapat menonaktifkan akun yang sedang Anda gunakan.');
+            }
+
+            $newStatus = $dbUser->status === 'active' ? 'suspended' : 'active';
+            $dbUser->update([
+                'status' => $newStatus,
+                'session_revoked_at' => $newStatus === 'suspended' ? now() : $dbUser->session_revoked_at,
+            ]);
+
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $statusWord = $newStatus === 'active' ? 'Diaktifkan' : 'Dinonaktifkan / Disuspend';
+            $lib->logAudit('Keamanan', session('user')['n'] ?? 'Super Admin', 'Ubah Status Akun', 'Status akun '.$dbUser->name.' ('.($dbUser->member_number ?: $dbUser->id).') '.$statusWord);
+            $lib->save();
+
+            return back()->with('toast', 'Status akses akun '.$dbUser->name.' berhasil diubah menjadi '.($newStatus === 'active' ? 'Aktif' : 'Nonaktif').'.');
+        }
+
         $lib->toggleUserStatus($id);
 
         return back()->with('toast', 'Status akses akun berhasil diubah.');
@@ -266,7 +475,18 @@ class DashboardController extends Controller
     public function superResetPassword(string $id)
     {
         $lib = Library::load();
-        $lib->resetUserPassword($id, 'InovexaPass2026!');
+
+        if (UserDirectory::available()) {
+            $dbUser = UserDirectory::findUser($id);
+            if (! $dbUser) {
+                return back()->with('toast', 'Gagal: Akun pengguna tidak ditemukan.');
+            }
+            $dbUser->update(['password' => 'InovexaPass2026!']);
+            $lib->logAudit('Keamanan', session('user')['n'] ?? 'Super Admin', 'Reset Kata Sandi', 'Menerbitkan sandi sementara untuk akun '.$dbUser->name.' ('.($dbUser->member_number ?: $dbUser->id).')');
+            $lib->save();
+        } else {
+            $lib->resetUserPassword($id, 'InovexaPass2026!');
+        }
 
         return back()->with('toast', 'Sandi sementara "InovexaPass2026!" berhasil diterbitkan untuk ID '.$id);
     }
@@ -274,15 +494,63 @@ class DashboardController extends Controller
     public function superRevokeSession(string $id)
     {
         $lib = Library::load();
-        $lib->revokeUserSession($id);
+
+        if (UserDirectory::available()) {
+            $dbUser = UserDirectory::findUser($id);
+            if ($dbUser) {
+                $dbUser->update(['session_revoked_at' => now()]);
+                $lib->logAudit('Keamanan', session('user')['n'] ?? 'Super Admin', 'Pencabutan Sesi Akun', 'Seluruh sesi aktif '.$dbUser->name.' ('.($dbUser->member_number ?: $dbUser->id).') dicabut.');
+                $lib->save();
+            }
+        } else {
+            $lib->revokeUserSession($id);
+        }
 
         return back()->with('toast', 'Sesi aktif akun berhasil dicabut dari seluruh perangkat.');
+    }
+
+    public function superBulkUserAction(Request $request)
+    {
+        $data = $request->validate([
+            'action' => 'required|in:activate,suspend,reset_password',
+            'selected_ids' => 'required|array|min:1',
+            'selected_ids.*' => 'integer',
+        ], [
+            'selected_ids.required' => 'Pilih minimal satu akun pada tabel terlebih dahulu.',
+        ]);
+
+        $sessionDbId = (int) (session('user')['db_id'] ?? 0);
+        $affected = 0;
+
+        if (UserDirectory::available()) {
+            $users = User::whereIn('id', $data['selected_ids'])->get();
+            foreach ($users as $dbUser) {
+                if ($dbUser->id === $sessionDbId || $dbUser->member_number === 'SA-001') {
+                    continue;
+                }
+                if ($data['action'] === 'suspend') {
+                    $dbUser->update(['status' => 'suspended', 'session_revoked_at' => now()]);
+                } elseif ($data['action'] === 'activate') {
+                    $dbUser->update(['status' => 'active']);
+                } elseif ($data['action'] === 'reset_password') {
+                    $dbUser->update(['password' => 'InovexaPass2026!']);
+                }
+                $affected++;
+            }
+
+            $lib = Library::load();
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Keamanan', session('user')['n'] ?? 'Super Admin', 'Aksi Massal Akun', "Menjalankan aksi {$data['action']} pada {$affected} akun.");
+            $lib->save();
+        }
+
+        return back()->with('toast', "Aksi massal berhasil diterapkan pada {$affected} akun.");
     }
 
     public function superUpdateRbac(Request $request)
     {
         $lib = Library::load();
-        $lib->logAudit('Keamanan', 'Super Admin Ari', 'Pembaruan Matriks RBAC', 'Konfigurasi matriks izin peran sistem diperbarui');
+        $lib->logAudit('Keamanan', session('user')['n'] ?? 'Super Admin', 'Pembaruan Matriks RBAC', 'Konfigurasi matriks izin peran sistem diperbarui');
         $lib->save();
 
         return back()->with('toast', 'Kebijakan matriks RBAC berhasil diperbarui.');
@@ -298,7 +566,7 @@ class DashboardController extends Controller
 
         $lib = Library::load();
         $lib->customRoles[] = $data;
-        $lib->logAudit('Keamanan', 'Super Admin Ari', 'Definisi Peran Kustom', 'Menambahkan peran baru: '.$data['role_name']);
+        $lib->logAudit('Keamanan', session('user')['n'] ?? 'Super Admin', 'Definisi Peran Kustom', 'Menambahkan peran baru: '.$data['role_name']);
         $lib->save();
 
         return back()->with('toast', 'Peran kustom baru "'.$data['role_name'].'" berhasil didaftarkan ke matriks RBAC.');
@@ -307,6 +575,10 @@ class DashboardController extends Controller
     public function superExportUsers(): StreamedResponse
     {
         $lib = Library::load();
+        if (UserDirectory::available()) {
+            UserDirectory::syncLibraryFromDatabase($lib);
+        }
+
         $headers = ['Nama Lengkap', 'Email SSO', 'ID / NIP', 'Peran & Akses', 'Status Akses', 'Metode Keamanan 2FA'];
         $rows = [];
 
@@ -325,27 +597,138 @@ class DashboardController extends Controller
     }
 
     // =========================================================================
-    // MODUL 3: KELOLA DATA ANGGOTA (SUPER ADMIN)
+    // MODUL 3: KELOLA DATA ANGGOTA (SUPER ADMIN & ADMIN TERINTEGRASI DB)
     // =========================================================================
 
     public function superRegisterMember(Request $request)
     {
+        $normalizedCategory = UserDirectory::normalizeCategory($request->input('category'));
+        $request->merge(['category' => $normalizedCategory]);
+
         $data = $request->validate([
-            'name' => 'required|string|max:100',
-            'nik' => 'nullable|string|max:30',
-            'email' => 'nullable|email|max:100',
+            'name' => 'required|string|min:2|max:100',
+            'nik' => 'nullable|string|max:32',
+            'nia' => [
+                'nullable',
+                'string',
+                'max:50',
+                UserDirectory::available() ? Rule::unique('users', 'member_number') : 'nullable',
+            ],
+            'email' => [
+                'nullable',
+                'email',
+                'max:100',
+                UserDirectory::available() ? Rule::unique('users', 'email') : 'nullable',
+            ],
             'phone' => 'nullable|string|max:30',
+            'address' => 'nullable|string|max:300',
             'category' => 'required|string|in:dosen,mahasiswa,umum,peneliti',
             'limit_books' => 'nullable|string|max:30',
-            'repo_access' => 'nullable|string|max:50',
-            'dispensation' => 'nullable|string|max:50',
-            'password' => 'nullable|string|min:4',
+            'quota' => 'nullable|integer|min:1|max:30',
+            'repo_access' => 'nullable|string|max:80',
+            'dispensation' => 'nullable|string|max:80',
+            'password' => 'nullable|string|min:4|max:100',
+        ], [
+            'email.unique' => 'Email anggota sudah terdaftar pada sistem.',
+            'nia.unique' => 'Nomor Induk Anggota (NIA) sudah digunakan anggota lain.',
         ]);
 
         $lib = Library::load();
+
+        if (UserDirectory::available()) {
+            UserDirectory::ensureCoreAccounts();
+            $nia = trim((string) ($data['nia'] ?? '')) ?: UserDirectory::nextMemberNumber();
+            $quota = (int) ($data['quota'] ?? (preg_replace('/\D/', '', (string) ($data['limit_books'] ?? '3')) ?: 3));
+            $email = ! empty($data['email'])
+                ? mb_strtolower(trim($data['email']))
+                : mb_strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $data['name']) ?: 'anggota').'.'.substr(preg_replace('/\D/', '', $nia), -4).'@inovexa.id';
+
+            while (User::where('email', $email)->exists()) {
+                $email = mb_strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $data['name']) ?: 'anggota').'.'.rand(100, 999).'@inovexa.id';
+            }
+
+            $dbUser = User::create([
+                'role_id' => UserDirectory::roleId('member'),
+                'member_number' => $nia,
+                'nik' => ! empty($data['nik']) ? trim($data['nik']) : null,
+                'name' => trim($data['name']),
+                'email' => $email,
+                'password' => ! empty($data['password']) ? $data['password'] : '123456',
+                'phone' => $data['phone'] ?? null,
+                'category' => $data['category'],
+                'address' => $data['address'] ?? null,
+                'borrow_quota' => max(1, $quota),
+                'repo_access' => $data['repo_access'] ?? 'Standar OPAC',
+                'fine_dispensation' => $data['dispensation'] ?? 'Nonaktif (Standar)',
+                'auth_type' => 'Standard Auth',
+                'valid_until' => Carbon::today()->addYears(2)->toDateString(),
+                'is_verified' => true,
+                'status' => 'active',
+            ]);
+
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Direktori', session('user')['n'] ?? 'Super Admin', 'Registrasi Anggota Master', 'Mendaftarkan anggota baru ke basis data: '.$dbUser->name.' (NIA: '.$nia.')');
+            $lib->save();
+
+            return redirect()->route('dashboard', 'mem')->with('toast', 'Anggota master baru '.$dbUser->name.' ('.$nia.') berhasil terdaftar ke basis data!');
+        }
+
         $member = $lib->registerMasterMember($data);
 
         return redirect()->route('dashboard', 'mem')->with('toast', 'Anggota master baru '.$member['n'].' ('.$member['i'].') berhasil terdaftar!');
+    }
+
+    public function superUpdateMember(Request $request)
+    {
+        $identifier = trim((string) ($request->input('user_id') ?: $request->input('nia')));
+        $dbUser = UserDirectory::available() ? UserDirectory::findUser($identifier) : null;
+
+        if (! $dbUser) {
+            return back()->with('toast', 'Gagal: Data anggota tidak ditemukan di basis data.');
+        }
+
+        $normalizedCategory = UserDirectory::normalizeCategory($request->input('category', $dbUser->category));
+        $request->merge(['category' => $normalizedCategory]);
+
+        $data = $request->validate([
+            'name' => 'required|string|min:2|max:100',
+            'nik' => 'nullable|string|max:32',
+            'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($dbUser->id)],
+            'phone' => 'nullable|string|max:30',
+            'address' => 'nullable|string|max:300',
+            'category' => 'required|string|in:dosen,mahasiswa,umum,peneliti',
+            'borrow_quota' => 'nullable|integer|min:1|max:30',
+            'repo_access' => 'nullable|string|max:80',
+            'fine_dispensation' => 'nullable|string|max:80',
+            'status' => 'required|string|in:active,suspended',
+            'is_verified' => 'nullable|boolean',
+            'valid_until' => 'nullable|date',
+        ], [
+            'email.unique' => 'Email tersebut sudah digunakan anggota lain.',
+        ]);
+
+        $dbUser->update([
+            'name' => trim($data['name']),
+            'nik' => $data['nik'] ?? $dbUser->nik,
+            'email' => mb_strtolower(trim($data['email'])),
+            'phone' => $data['phone'] ?? $dbUser->phone,
+            'address' => $data['address'] ?? $dbUser->address,
+            'category' => $data['category'],
+            'borrow_quota' => (int) ($data['borrow_quota'] ?? $dbUser->borrow_quota),
+            'repo_access' => $data['repo_access'] ?? $dbUser->repo_access,
+            'fine_dispensation' => $data['fine_dispensation'] ?? $dbUser->fine_dispensation,
+            'status' => $data['status'],
+            'is_verified' => array_key_exists('is_verified', $data) ? (bool) $data['is_verified'] : $dbUser->is_verified,
+            'valid_until' => $data['valid_until'] ?? $dbUser->valid_until,
+            'session_revoked_at' => $data['status'] === 'suspended' ? now() : $dbUser->session_revoked_at,
+        ]);
+
+        $lib = Library::load();
+        UserDirectory::syncLibraryFromDatabase($lib);
+        $lib->logAudit('Direktori', session('user')['n'] ?? 'Super Admin', 'Edit Data Anggota', 'Memperbarui data master anggota '.$dbUser->name.' ('.($dbUser->member_number ?: $dbUser->id).')');
+        $lib->save();
+
+        return redirect()->route('dashboard', 'mem')->with('toast', 'Data anggota '.$dbUser->name.' berhasil diperbarui di basis data.');
     }
 
     public function superUpdateMemberQuota(Request $request)
@@ -353,13 +736,39 @@ class DashboardController extends Controller
         $nia = trim((string) $request->input('nia'));
         $data = $request->validate([
             'nia' => 'required|string',
-            'limit_books' => 'required|string',
-            'repo_access' => 'required|string',
-            'dispensation' => 'required|string',
+            'limit_books' => 'nullable|string',
+            'quota' => 'nullable|integer|min:1|max:30',
+            'repo_access' => 'nullable|string',
+            'dispensation' => 'nullable|string',
         ]);
 
+        $quotaNum = (int) ($data['quota'] ?? (preg_replace('/\D/', '', (string) ($data['limit_books'] ?? '3')) ?: 3));
+        $limitBooks = $data['limit_books'] ?? ($quotaNum.' Buku');
+        $repoAccess = $data['repo_access'] ?? 'Diizinkan (Full)';
+        $dispensation = $data['dispensation'] ?? 'Nonaktif (Standar)';
+
         $lib = Library::load();
-        $lib->updateMemberQuota($nia, $data);
+
+        if (UserDirectory::available()) {
+            $dbUser = UserDirectory::findUser($nia);
+            if (! $dbUser) {
+                return back()->with('toast', 'Gagal: Anggota tidak ditemukan di basis data.');
+            }
+            $dbUser->update([
+                'borrow_quota' => max(1, $quotaNum),
+                'repo_access' => $repoAccess,
+                'fine_dispensation' => $dispensation,
+            ]);
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Kebijakan', session('user')['n'] ?? 'Super Admin', 'Ubah Kebijakan Kuota Anggota', 'Update kuota '.$quotaNum.' buku untuk '.$dbUser->name.' ('.$nia.')');
+            $lib->save();
+        } else {
+            $lib->updateMemberQuota($nia, [
+                'limit_books' => $limitBooks,
+                'repo_access' => $repoAccess,
+                'dispensation' => $dispensation,
+            ]);
+        }
 
         return redirect()->route('dashboard', 'mem')->with('toast', 'Kebijakan hak kuota anggota berhasil diperbarui.');
     }
@@ -367,7 +776,22 @@ class DashboardController extends Controller
     public function superVerifyMember(string $nia)
     {
         $lib = Library::load();
-        $lib->verifyMember($nia);
+
+        if (UserDirectory::available()) {
+            $dbUser = UserDirectory::findUser($nia);
+            if (! $dbUser) {
+                return back()->with('toast', 'Gagal: Data anggota tidak ditemukan.');
+            }
+            $dbUser->update([
+                'status' => 'active',
+                'is_verified' => true,
+            ]);
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Direktori', session('user')['n'] ?? 'Super Admin', 'Verifikasi Keanggotaan', 'Memvalidasi berkas identitas anggota '.$dbUser->name.' ('.$nia.')');
+            $lib->save();
+        } else {
+            $lib->verifyMember($nia);
+        }
 
         return back()->with('toast', 'Status keanggotaan '.$nia.' berhasil divalidasi aktif!');
     }
@@ -375,6 +799,24 @@ class DashboardController extends Controller
     public function superToggleMember(string $nia)
     {
         $lib = Library::load();
+
+        if (UserDirectory::available()) {
+            $dbUser = UserDirectory::findUser($nia);
+            if (! $dbUser) {
+                return back()->with('toast', 'Gagal: Anggota tidak ditemukan.');
+            }
+            $newStatus = $dbUser->status === 'active' ? 'suspended' : 'active';
+            $dbUser->update([
+                'status' => $newStatus,
+                'session_revoked_at' => $newStatus === 'suspended' ? now() : $dbUser->session_revoked_at,
+            ]);
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Direktori', session('user')['n'] ?? 'Super Admin', 'Ubah Status Anggota', 'Status '.$dbUser->name.' ('.$nia.') diubah menjadi '.$newStatus);
+            $lib->save();
+
+            return back()->with('toast', 'Status keaktifan anggota '.$dbUser->name.' berhasil diubah menjadi '.($newStatus === 'active' ? 'Aktif' : 'Nonaktif / Suspend').'.');
+        }
+
         $lib->toggleUserStatus($nia);
 
         return back()->with('toast', 'Status keaktifan pemustaka '.$nia.' berhasil diperbarui.');
@@ -383,14 +825,214 @@ class DashboardController extends Controller
     public function superDeleteMember(string $nia)
     {
         $lib = Library::load();
+
+        if (UserDirectory::available()) {
+            $dbUser = UserDirectory::findUser($nia);
+            if (! $dbUser) {
+                return back()->with('toast', 'Gagal: Anggota tidak ditemukan.');
+            }
+
+            if (UserDirectory::roleCode($dbUser) !== 'member') {
+                return back()->with('toast', 'Gagal: Gunakan menu Kelola Akun untuk menghapus akun staf/admin.');
+            }
+
+            if ($dbUser->loans()->exists() || $dbUser->reservations()->exists()) {
+                return back()->with('toast', 'Gagal: Anggota masih memiliki riwayat peminjaman atau reservasi di basis data. Nonaktifkan akun sebagai gantinya agar riwayat transaksi tetap aman.');
+            }
+
+            $deletedName = $dbUser->name;
+            $dbUser->delete();
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Direktori', session('user')['n'] ?? 'Super Admin', 'Hapus Data Anggota', 'Menghapus anggota '.$deletedName.' ('.$nia.') dari basis data.');
+            $lib->save();
+
+            return redirect()->route('dashboard', 'mem')->with('toast', 'Data anggota '.$deletedName.' berhasil dihapus dari basis data.');
+        }
+
         $lib->deleteMember($nia);
 
         return redirect()->route('dashboard', 'mem')->with('toast', 'Data anggota '.$nia.' berhasil dihapus dari direktori.');
     }
 
+    public function superBulkMemberAction(Request $request)
+    {
+        $data = $request->validate([
+            'action' => 'required|in:suspend,activate,bypass_quota,verify',
+            'selected_ids' => 'required|array|min:1',
+            'selected_ids.*' => 'integer',
+        ], [
+            'selected_ids.required' => 'Pilih minimal satu anggota pada tabel terlebih dahulu.',
+        ]);
+
+        $affected = 0;
+        if (UserDirectory::available()) {
+            $members = User::with('role')
+                ->whereIn('id', $data['selected_ids'])
+                ->where('role_id', UserDirectory::roleId('member'))
+                ->get();
+
+            foreach ($members as $member) {
+                if ($data['action'] === 'suspend') {
+                    $member->update(['status' => 'suspended', 'session_revoked_at' => now()]);
+                } elseif ($data['action'] === 'activate') {
+                    $member->update(['status' => 'active']);
+                } elseif ($data['action'] === 'verify') {
+                    $member->update(['status' => 'active', 'is_verified' => true]);
+                } elseif ($data['action'] === 'bypass_quota') {
+                    $member->update(['borrow_quota' => 10]);
+                }
+                $affected++;
+            }
+
+            $lib = Library::load();
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Direktori', session('user')['n'] ?? 'Super Admin', 'Aksi Massal Anggota', "Menjalankan aksi {$data['action']} pada {$affected} anggota.");
+            $lib->save();
+        }
+
+        return back()->with('toast', "Aksi massal berhasil diterapkan pada {$affected} anggota.");
+    }
+
+    public function adminCreateMember(Request $request)
+    {
+        $normalizedCategory = UserDirectory::normalizeCategory($request->input('category'));
+        $request->merge(['category' => $normalizedCategory]);
+
+        $data = $request->validate([
+            'name' => 'required|string|min:2|max:100',
+            'nik' => 'nullable|string|max:32',
+            'email' => [
+                'required',
+                'email',
+                'max:100',
+                UserDirectory::available() ? Rule::unique('users', 'email') : 'nullable',
+            ],
+            'phone' => 'nullable|string|max:30',
+            'address' => 'nullable|string|max:300',
+            'category' => 'required|string|in:dosen,mahasiswa,umum,peneliti',
+            'password' => 'nullable|string|min:4|max:100',
+        ], [
+            'email.unique' => 'Email anggota sudah terdaftar.',
+        ]);
+
+        $lib = Library::load();
+        if (UserDirectory::available()) {
+            UserDirectory::ensureCoreAccounts();
+            $nia = UserDirectory::nextMemberNumber();
+            $dbUser = User::create([
+                'role_id' => UserDirectory::roleId('member'),
+                'member_number' => $nia,
+                'nik' => ! empty($data['nik']) ? trim($data['nik']) : null,
+                'name' => trim($data['name']),
+                'email' => mb_strtolower(trim($data['email'])),
+                'password' => ! empty($data['password']) ? $data['password'] : '123456',
+                'phone' => $data['phone'] ?? null,
+                'category' => $data['category'],
+                'address' => $data['address'] ?? null,
+                'borrow_quota' => 3,
+                'repo_access' => 'Standar OPAC',
+                'fine_dispensation' => 'Nonaktif (Standar)',
+                'auth_type' => 'Standard Auth',
+                'valid_until' => Carbon::today()->addYears(2)->toDateString(),
+                'is_verified' => true,
+                'status' => 'active',
+            ]);
+
+            UserDirectory::syncLibraryFromDatabase($lib);
+            $lib->logAudit('Direktori', session('user')['n'] ?? 'Admin Pegawai', 'Tambah Anggota (Admin)', 'Admin mendaftarkan anggota baru: '.$dbUser->name.' ('.$nia.')');
+            $lib->save();
+        }
+
+        return redirect()->route('dashboard', 'circ')->with('toast', 'Anggota baru berhasil ditambahkan dan tersinkron ke seluruh sistem.');
+    }
+
+    public function adminUpdateMember(Request $request)
+    {
+        $identifier = trim((string) ($request->input('user_id') ?: $request->input('nia')));
+        $dbUser = UserDirectory::available() ? UserDirectory::findUser($identifier) : null;
+
+        if (! $dbUser) {
+            return back()->with('toast', 'Gagal: Data anggota tidak ditemukan.');
+        }
+
+        abort_unless(UserDirectory::roleCode($dbUser) === 'member', 403, 'Admin hanya berwenang mengelola data Anggota.');
+
+        $normalizedCategory = UserDirectory::normalizeCategory($request->input('category', $dbUser->category));
+        $request->merge(['category' => $normalizedCategory]);
+
+        $data = $request->validate([
+            'name' => 'required|string|min:2|max:100',
+            'nik' => 'nullable|string|max:32',
+            'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($dbUser->id)],
+            'phone' => 'nullable|string|max:30',
+            'address' => 'nullable|string|max:300',
+            'category' => 'required|string|in:dosen,mahasiswa,umum,peneliti',
+        ], [
+            'email.unique' => 'Email tersebut sudah digunakan akun lain.',
+        ]);
+
+        $dbUser->update([
+            'name' => trim($data['name']),
+            'nik' => $data['nik'] ?? $dbUser->nik,
+            'email' => mb_strtolower(trim($data['email'])),
+            'phone' => $data['phone'] ?? $dbUser->phone,
+            'address' => $data['address'] ?? $dbUser->address,
+            'category' => $data['category'],
+        ]);
+
+        $lib = Library::load();
+        UserDirectory::syncLibraryFromDatabase($lib);
+        $lib->logAudit('Direktori', session('user')['n'] ?? 'Admin Pegawai', 'Edit Data Anggota (Admin)', 'Admin memperbarui data anggota '.$dbUser->name.' ('.($dbUser->member_number ?: $dbUser->id).')');
+        $lib->save();
+
+        return redirect()->route('dashboard', 'circ')->with('toast', 'Perubahan data anggota berhasil disimpan dan tersinkron.');
+    }
+
+    public function adminVerifyMember(string $nia)
+    {
+        $dbUser = UserDirectory::available() ? UserDirectory::findUser($nia) : null;
+        if (! $dbUser) {
+            return back()->with('toast', 'Gagal: Data anggota tidak ditemukan.');
+        }
+
+        abort_unless(UserDirectory::roleCode($dbUser) === 'member', 403);
+
+        $dbUser->update(['is_verified' => true, 'status' => 'active']);
+        $lib = Library::load();
+        UserDirectory::syncLibraryFromDatabase($lib);
+        $lib->logAudit('Direktori', session('user')['n'] ?? 'Admin Pegawai', 'Verifikasi Anggota (Admin)', 'Memvalidasi KTM anggota '.$dbUser->name);
+        $lib->save();
+
+        return back()->with('toast', 'Keanggotaan '.$dbUser->name.' berhasil diverifikasi.');
+    }
+
+    public function adminExtendMember(string $nia)
+    {
+        $dbUser = UserDirectory::available() ? UserDirectory::findUser($nia) : null;
+        if (! $dbUser) {
+            return back()->with('toast', 'Gagal: Data anggota tidak ditemukan.');
+        }
+
+        abort_unless(UserDirectory::roleCode($dbUser) === 'member', 403);
+
+        $baseDate = $dbUser->valid_until && $dbUser->valid_until->isFuture() ? $dbUser->valid_until : Carbon::today();
+        $dbUser->update(['valid_until' => $baseDate->copy()->addYear()->toDateString()]);
+
+        $lib = Library::load();
+        UserDirectory::syncLibraryFromDatabase($lib);
+        $lib->logAudit('Direktori', session('user')['n'] ?? 'Admin Pegawai', 'Perpanjang Masa Aktif Anggota', 'Masa berlaku kartu '.$dbUser->name.' diperpanjang 1 tahun.');
+        $lib->save();
+
+        return back()->with('toast', 'Masa aktif kartu '.$dbUser->name.' berhasil diperpanjang 1 tahun.');
+    }
+
     public function superExportMembers(): StreamedResponse
     {
         $lib = Library::load();
+        if (UserDirectory::available()) {
+            UserDirectory::syncLibraryFromDatabase($lib);
+        }
+
         $headers = ['Nama Lengkap', 'NIA (ID Anggota)', 'NIK (Masked)', 'Kategori Pemustaka', 'Batas Kuota Pinjam', 'Hak Akses Repositori', 'Status', 'Masa Berlaku', 'Kontak'];
         $rows = [];
 
@@ -843,5 +1485,259 @@ class DashboardController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $sessionUser
+     * @return array<string, mixed>
+     */
+    protected function buildUserManagementData(Request $request, Library $lib, ?array $sessionUser): array
+    {
+        $q = trim((string) $request->query('q', ''));
+        $roleFilter = (string) $request->query('role', 'all');
+        $statusFilter = (string) $request->query('status', 'all');
+        $perPage = max(5, min(50, (int) $request->query('per_page', 5)));
+        $activeDbId = isset($sessionUser['db_id']) ? (int) $sessionUser['db_id'] : null;
+
+        if (UserDirectory::available()) {
+            UserDirectory::ensureCoreAccounts();
+
+            $baseQuery = User::with(['role', 'loans']);
+            $allUsers = User::with('role')->get();
+
+            $stats = [
+                'total' => $allUsers->count(),
+                'super' => $allUsers->filter(fn (User $u): bool => UserDirectory::roleCode($u) === 'super')->count(),
+                'admin' => $allUsers->filter(fn (User $u): bool => UserDirectory::roleCode($u) === 'admin')->count(),
+                'member' => $allUsers->filter(fn (User $u): bool => UserDirectory::roleCode($u) === 'member')->count(),
+                'active' => $allUsers->where('status', 'active')->count(),
+                'suspended' => $allUsers->where('status', '!=', 'active')->count(),
+                'pending_verify' => $allUsers->where('is_verified', false)->count(),
+            ];
+
+            if ($q !== '') {
+                $baseQuery->where(function ($query) use ($q): void {
+                    $query->where('name', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%")
+                        ->orWhere('member_number', 'like', "%{$q}%")
+                        ->orWhere('nik', 'like', "%{$q}%")
+                        ->orWhere('phone', 'like', "%{$q}%");
+                });
+            }
+
+            if (in_array($roleFilter, ['super', 'admin', 'member'], true)) {
+                $roleId = UserDirectory::roleId($roleFilter);
+                $baseQuery->where('role_id', $roleId);
+            }
+
+            if ($statusFilter === 'active') {
+                $baseQuery->where('status', 'active');
+            } elseif (in_array($statusFilter, ['inactive', 'suspend', 'suspended'], true)) {
+                $baseQuery->where('status', '!=', 'active');
+            }
+
+            $paginator = $baseQuery->orderByDesc('id')->paginate($perPage)->withQueryString();
+            $rows = $paginator->getCollection()->map(fn (User $user): array => UserDirectory::toPanelRow($user, $activeDbId))->values()->all();
+
+            return [
+                'rows' => $rows,
+                'paginator' => $paginator,
+                'stats' => $stats,
+                'filters' => [
+                    'q' => $q,
+                    'role' => $roleFilter,
+                    'status' => $statusFilter,
+                    'per_page' => $perPage,
+                ],
+            ];
+        }
+
+        $items = array_values($lib->users);
+        $page = max(1, (int) $request->query('page', 1));
+        $slice = array_slice($items, ($page - 1) * $perPage, $perPage);
+        $paginator = new LengthAwarePaginator($slice, count($items), $perPage, $page, ['path' => $request->url(), 'query' => $request->query()]);
+
+        return [
+            'rows' => $slice,
+            'paginator' => $paginator,
+            'stats' => [
+                'total' => count($items),
+                'super' => count(array_filter($items, fn ($u) => ($u['role_code'] ?? '') === 'super')),
+                'admin' => count(array_filter($items, fn ($u) => ($u['role_code'] ?? '') === 'admin')),
+                'member' => count(array_filter($items, fn ($u) => ($u['role_code'] ?? '') === 'member')),
+                'active' => count(array_filter($items, fn ($u) => ! empty($u['on']))),
+                'suspended' => count(array_filter($items, fn ($u) => empty($u['on']))),
+                'pending_verify' => 0,
+            ],
+            'filters' => [
+                'q' => $q,
+                'role' => $roleFilter,
+                'status' => $statusFilter,
+                'per_page' => $perPage,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function buildMemberManagementData(Request $request, Library $lib): array
+    {
+        $q = trim((string) $request->query('q', ''));
+        $catFilter = (string) $request->query('category', 'all');
+        $statusFilter = (string) $request->query('status', 'all');
+        $sort = (string) $request->query('sort', 'latest');
+        $perPage = max(5, min(50, (int) $request->query('per_page', 5)));
+
+        if (UserDirectory::available()) {
+            UserDirectory::ensureCoreAccounts();
+            $memberRoleId = UserDirectory::roleId('member');
+
+            $allMembers = User::where('role_id', $memberRoleId)->get();
+            $stats = [
+                'total' => $allMembers->count(),
+                'active' => $allMembers->where('status', 'active')->count(),
+                'verified' => $allMembers->where('status', 'active')->where('is_verified', true)->count(),
+                'pending_verify' => $allMembers->where('is_verified', false)->count(),
+                'suspended' => $allMembers->where('status', '!=', 'active')->count(),
+                'dosen_peneliti' => $allMembers->filter(fn (User $m): bool => in_array(UserDirectory::normalizeCategory($m->category), ['dosen', 'peneliti'], true))->count(),
+                'reguler' => $allMembers->filter(fn (User $m): bool => in_array(UserDirectory::normalizeCategory($m->category), ['umum', 'mahasiswa'], true))->count(),
+            ];
+
+            $query = User::with(['role', 'loans.loanDetails.copy.book'])->where('role_id', $memberRoleId);
+
+            if ($q !== '') {
+                $query->where(function ($sub) use ($q): void {
+                    $sub->where('name', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%")
+                        ->orWhere('member_number', 'like', "%{$q}%")
+                        ->orWhere('nik', 'like', "%{$q}%")
+                        ->orWhere('phone', 'like', "%{$q}%")
+                        ->orWhere('address', 'like', "%{$q}%");
+                });
+            }
+
+            if (in_array($catFilter, ['dosen', 'mahasiswa', 'umum', 'peneliti'], true)) {
+                $query->where('category', $catFilter);
+            }
+
+            if ($statusFilter === 'active') {
+                $query->where('status', 'active')->where('is_verified', true);
+            } elseif ($statusFilter === 'verify') {
+                $query->where('status', 'active')->where('is_verified', false);
+            } elseif (in_array($statusFilter, ['freeze', 'suspended', 'inactive'], true)) {
+                $query->where('status', '!=', 'active');
+            }
+
+            if ($sort === 'name' || $sort === 'name_asc') {
+                $query->orderBy('name');
+            } elseif ($sort === 'oldest') {
+                $query->orderBy('id');
+            } else {
+                $query->orderByDesc('id');
+            }
+
+            $paginator = $query->paginate($perPage)->withQueryString();
+            $rows = $paginator->getCollection()->map(fn (User $member): array => UserDirectory::toPanelRow($member))->values()->all();
+
+            return [
+                'rows' => $rows,
+                'paginator' => $paginator,
+                'stats' => $stats,
+                'filters' => [
+                    'q' => $q,
+                    'category' => $catFilter,
+                    'status' => $statusFilter,
+                    'sort' => $sort,
+                    'per_page' => $perPage,
+                ],
+            ];
+        }
+
+        $items = array_values(array_filter($lib->users, fn ($u): bool => ($u['role_code'] ?? '') === 'member'));
+        $page = max(1, (int) $request->query('page', 1));
+        $slice = array_slice($items, ($page - 1) * $perPage, $perPage);
+        $paginator = new LengthAwarePaginator($slice, count($items), $perPage, $page, ['path' => $request->url(), 'query' => $request->query()]);
+
+        return [
+            'rows' => $slice,
+            'paginator' => $paginator,
+            'stats' => [
+                'total' => count($items),
+                'active' => count(array_filter($items, fn ($m) => ! empty($m['on']))),
+                'verified' => count(array_filter($items, fn ($m) => ! empty($m['on']))),
+                'pending_verify' => 0,
+                'suspended' => count(array_filter($items, fn ($m) => empty($m['on']))),
+                'dosen_peneliti' => 0,
+                'reguler' => count($items),
+            ],
+            'filters' => [
+                'q' => $q,
+                'category' => $catFilter,
+                'status' => $statusFilter,
+                'sort' => $sort,
+                'per_page' => $perPage,
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $sessionUser
+     * @return array<string, mixed>|null
+     */
+    protected function buildMemberProfileData(?array $sessionUser): ?array
+    {
+        if (! $sessionUser || ! UserDirectory::available()) {
+            return session('member_profile');
+        }
+
+        $dbUser = ! empty($sessionUser['db_id'])
+            ? User::with(['role', 'loans'])->find($sessionUser['db_id'])
+            : UserDirectory::findUser($sessionUser['id'] ?? '');
+
+        if (! $dbUser) {
+            return session('member_profile');
+        }
+
+        return UserDirectory::toPanelRow($dbUser, $dbUser->id);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function buildAuditLogPagination(Request $request, Library $lib): array
+    {
+        $q = trim((string) $request->query('q', ''));
+        $level = (string) $request->query('level', 'all');
+        $perPage = 8;
+
+        $logs = array_values(array_filter($lib->auditLogs, function (array $log) use ($q, $level): bool {
+            if ($level !== 'all' && ($log['level'] ?? 'info') !== $level) {
+                return false;
+            }
+            if ($q !== '') {
+                $haystack = mb_strtolower(implode(' ', [
+                    $log['actor'] ?? '',
+                    $log['category'] ?? '',
+                    $log['action'] ?? '',
+                    $log['desc'] ?? '',
+                    $log['ip'] ?? '',
+                ]));
+
+                return str_contains($haystack, mb_strtolower($q));
+            }
+
+            return true;
+        }));
+
+        $page = max(1, (int) $request->query('page', 1));
+        $slice = array_slice($logs, ($page - 1) * $perPage, $perPage);
+        $paginator = new LengthAwarePaginator($slice, count($logs), $perPage, $page, ['path' => $request->url(), 'query' => $request->query()]);
+
+        return [
+            'rows' => $slice,
+            'paginator' => $paginator,
+            'filters' => ['q' => $q, 'level' => $level],
+        ];
     }
 }

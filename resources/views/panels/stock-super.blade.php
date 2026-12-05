@@ -54,7 +54,7 @@
             </div>
             <div class="super-stock-stat-val">12.450 <span class="stat-unit">Judul</span></div>
             <div class="super-stock-stat-sub">
-                <span class="badge-green-sm">↗ +142 bulan ini</span>
+                <span class="badge-green-sm" style="display:inline-flex;align-items:center;gap:3px"><x-icon name="trending-up" size="12"/> +142 bulan ini</span>
                 <span class="text-muted-sm">98.4% ISBN Resmi</span>
             </div>
         </div>
@@ -70,7 +70,7 @@
             <div class="super-stock-stat-val">38.820 <span class="stat-unit">Item</span></div>
             <div class="super-stock-stat-sub">
                 <span class="text-muted-sm">Nilai Aset: Rp 4,82 Miliar</span>
-                <span class="badge-teal-sm">✓ Terverifikasi RFID</span>
+                <span class="badge-teal-sm" style="display:inline-flex;align-items:center;gap:3px"><x-icon name="check" size="11"/> Terverifikasi RFID</span>
             </div>
         </div>
 
@@ -127,7 +127,7 @@
             {{-- Search & Filter Bar --}}
             <div class="super-stock-filter-bar">
                 <div class="super-stock-search">
-                    <span style="color:#94a3b8;font-size:12px">🔍</span>
+                    <span style="color:#94a3b8;font-size:12px;display:inline-flex;align-items:center"><x-icon name="search" size="13"/></span>
                     <input type="text" id="stock-search-input" placeholder="Cari Judul, Penulis, No. Barcode, ISBN, atau DDC..." onkeyup="filterStockTable()">
                 </div>
                 <select id="stock-ddc-select" class="super-stock-select" onchange="filterStockTable()">
@@ -240,12 +240,12 @@
                                     </span>
                                 @elseif($statusType === 'tinggi')
                                     <span class="stock-status-pill status-pill-orange">
-                                        <span>🔥</span>
+                                        <span style="display:inline-flex;align-items:center"><x-icon name="flame" size="12"/></span>
                                         <span>Permintaan Tinggi</span>
                                     </span>
                                 @else
                                     <span class="stock-status-pill status-pill-gray">
-                                        <span>⌛</span>
+                                        <span style="display:inline-flex;align-items:center"><x-icon name="hourglass" size="12"/></span>
                                         <span>Terbit (Kosong)</span>
                                     </span>
                                 @endif

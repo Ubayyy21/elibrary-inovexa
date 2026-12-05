@@ -12,15 +12,26 @@ class HomeController extends Controller
         $lib = Library::load();
         $q = trim((string) $request->query('q', ''));
         $topic = (string) $request->query('topic', '');
-        $books = $lib->filter($q, $topic);
 
-        if ($q !== '') {
-            $books = $lib->filter($q, $topic);
-        } elseif ($topic === '' && ! $request->boolean('all')) {
-            $books = array_slice($books, 0, 5);
+        if ($request->boolean('all')) {
+            return redirect()->route('catalog', array_filter(['q' => $q, 'topic' => $topic]));
         }
 
-        return view('home', compact('lib', 'books', 'q', 'topic'));
+        $filteredBooks = $lib->filter($q, $topic);
+        $totalMatchingBooks = count($filteredBooks);
+        $books = array_slice($filteredBooks, 0, 3);
+
+        return view('home', compact('lib', 'books', 'q', 'topic', 'totalMatchingBooks'));
+    }
+
+    public function catalog(Request $request)
+    {
+        $lib = Library::load();
+        $q = trim((string) $request->query('q', ''));
+        $topic = (string) $request->query('topic', '');
+        $books = $lib->filter($q, $topic);
+
+        return view('catalog', compact('lib', 'books', 'q', 'topic'));
     }
 
     public function reserve(int $id)

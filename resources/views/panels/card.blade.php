@@ -1,16 +1,27 @@
 @php
-    $defaultName = $u['n'] ?? 'Frendy Wahyu P';
-    $defaultId = $u['id'] ?? '24670091';
-    $profile = session('member_profile', [
-        'name'     => $defaultName,
-        'nia'      => 'INX-2026-' . $defaultId,
-        'nik'      => '3374*********01',
-        'email'    => 'Inovexa@gmail.com',
-        'phone'    => '+62 812-' . substr($defaultId, -4) . '-7890',
-        'category' => 'Mahasiswa / Anggota Reguler',
-        'reg_date' => '15 Januari 2024',
-        'address'  => 'Jl. Perpustakaan Kota No. 42, Kebayoran Baru, Jakarta Selatan 12140',
-    ]);
+    $defaultName = $u['n'] ?? 'Anggota';
+    $defaultId = $u['id'] ?? 'INX-2026-8820';
+    $dbProfile = $memberProfile ?? null;
+    $sessionProfile = session('member_profile', []);
+    $profile = [
+        'name' => $dbProfile['name'] ?? ($sessionProfile['name'] ?? $defaultName),
+        'nia' => $dbProfile['nia'] ?? ($sessionProfile['nia'] ?? $defaultId),
+        'nik' => $dbProfile['nik_masked'] ?? ($sessionProfile['nik'] ?? '3374*********01'),
+        'nik_raw' => $dbProfile['nik_raw'] ?? ($dbProfile['nik_masked'] ?? ($sessionProfile['nik'] ?? '3374*********01')),
+        'email' => $dbProfile['email'] ?? ($sessionProfile['email'] ?? ($u['email'] ?? 'anggota@inovexa.id')),
+        'phone' => ($dbProfile['phone'] ?? null) && $dbProfile['phone'] !== '-' ? $dbProfile['phone'] : ($sessionProfile['phone'] ?? '+62 812-3456-7890'),
+        'category' => $dbProfile['category_title'] ?? ($sessionProfile['category'] ?? 'Anggota Reguler'),
+        'reg_date' => $dbProfile['reg_date'] ?? ($sessionProfile['reg_date'] ?? 'Terdaftar'),
+        'address' => ($dbProfile['address'] ?? null) && $dbProfile['address'] !== 'Belum dilengkapi' ? $dbProfile['address'] : ($sessionProfile['address'] ?? 'Belum dilengkapi'),
+        'valid_until' => $dbProfile['valid_until'] ?? '31 Desember 2027',
+        'borrow_quota' => $dbProfile['borrow_quota'] ?? 3,
+        'active_loans' => $dbProfile['active_loans_count'] ?? count($my ?? []),
+        'status_active' => $dbProfile['on'] ?? true,
+        'status_label' => $dbProfile['status_label'] ?? 'AKTIF',
+        'repo_access' => $dbProfile['repo_access'] ?? 'Standar OPAC',
+    ];
+    $cardInitial = mb_strtoupper(mb_substr($profile['name'], 0, 1));
+    $quotaPct = min(100, (int) round(($profile['active_loans'] / max(1, (int) $profile['borrow_quota'])) * 100));
 @endphp
 
 {{-- ================================================================= --}}
@@ -85,9 +96,9 @@
                 <div class="smartpass-foot-row">
                     <div class="smartpass-holder-info">
                         <span class="smartpass-holder-lbl">NAMA PEMEGANG KARTU</span>
-                        <div class="smartpass-holder-name">{{ strtoupper($profile['name'] ?? 'HERDMAN') }}</div>
-                        <div class="smartpass-holder-meta">Anggota Reguler / Umum</div>
-                        <div class="smartpass-holder-expiry">Berlaku s/d: 31 Desember 2026</div>
+                        <div class="smartpass-holder-name">{{ strtoupper($profile['name']) }}</div>
+                        <div class="smartpass-holder-meta">{{ $profile['category'] }}</div>
+                        <div class="smartpass-holder-expiry">Berlaku s/d: {{ $profile['valid_until'] }}</div>
                     </div>
 
                     {{-- Box Putih QR Code dengan Label SCAN OPAC --}}
@@ -195,12 +206,12 @@
                             </span>
                             <b>Kuota Pinjam Buku Fisik</b>
                         </div>
-                        <span class="quota-count-val">2 / 3 Buku</span>
+                        <span class="quota-count-val">{{ $profile['active_loans'] }} / {{ $profile['borrow_quota'] }} Buku</span>
                     </div>
                     <div class="quota-progress-track">
-                        <div class="quota-progress-fill" style="width: 66.6%;"></div>
+                        <div class="quota-progress-fill" style="width: {{ $quotaPct }}%;"></div>
                     </div>
-                    <div class="quota-item-desc">Tersisa 1 kuota peminjaman aktif di perpustakaan fisik.</div>
+                    <div class="quota-item-desc">Tersisa {{ max(0, (int) $profile['borrow_quota'] - (int) $profile['active_loans']) }} kuota peminjaman aktif di perpustakaan fisik.</div>
                 </div>
 
                 {{-- Box Akses E-Library & E-Book (Unlimited) --}}
@@ -257,7 +268,7 @@
                 <div class="profile-avatar-row">
                     <div class="profile-avatar-lockup">
                         <div class="profile-avatar-large" id="avatarPreviewContainer">
-                            <span class="profile-avatar-initial" id="avatarInitial">H</span>
+                            <span class="profile-avatar-initial" id="avatarInitial">{{ $cardInitial }}</span>
                             <button type="button" class="avatar-camera-btn" onclick="document.getElementById('avatarFileInput').click()" title="Unggah Foto Baru">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
@@ -267,8 +278,8 @@
                         </div>
                         <input type="file" id="avatarFileInput" accept="image/png, image/jpeg" style="display:none" onchange="previewAvatarImage(this)">
                         <div class="profile-avatar-meta">
-                            <h2 class="profile-user-heading" id="displayUserName">{{ $profile['name'] ?? 'Herdman' }}</h2>
-                            <div class="profile-user-sub">Anggota Reguler Aktif • ID #8841</div>
+                            <h2 class="profile-user-heading" id="displayUserName">{{ $profile['name'] }}</h2>
+                            <div class="profile-user-sub">{{ $profile['category'] }} &bull; {{ $profile['nia'] }}</div>
                             <div class="profile-user-hint">Format: JPG, PNG maks. 2MB</div>
                         </div>
                     </div>
@@ -280,6 +291,11 @@
                 </div>
 
                 {{-- Formulir Data Pribadi --}}
+                @if($errors->any())
+                    <div style="background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;padding:10px 12px;border-radius:8px;font-size:12px;margin-bottom:12px">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
                 <form method="POST" action="{{ route('profile.update') }}" id="memberProfileForm" onsubmit="handleProfileSubmit(event)">
                     @csrf
 
@@ -330,7 +346,7 @@
                                 <label class="profile-field-lbl" for="inp_nik">NIK / No. KTP Warga Negara</label>
                             </div>
                             <div class="profile-input-wrap mono-wrap">
-                                <input type="text" id="inp_nik" value="3374*********01" readonly>
+                                <input type="text" id="inp_nik" value="{{ $profile['nik'] }}" readonly>
                                 <button type="button" class="input-suffix-btn" id="nikEyeBtn" onclick="toggleNikMask()" title="Tampilkan/Sembunyikan NIK">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -731,8 +747,8 @@
 <script>
 let isCardFrozen = false;
 let isNikMasked = true;
-const fullNik = "3374081504990001";
-const maskedNik = "3374*********01";
+const fullNik = @json($profile['nik_raw']);
+const maskedNik = @json($profile['nik']);
 
 function copyNia(nia) {
     if (navigator.clipboard) {

@@ -122,13 +122,18 @@ class Library
 
     public int $memberSeq = 8820;
 
+    private static function dataFilePath(): string
+    {
+        return storage_path(app()->runningUnitTests() ? 'app/library_data_testing.json' : 'app/library_data.json');
+    }
+
     public static function load(): self
     {
         $lib = new self;
         $data = session('lib');
 
         if (! $data) {
-            $filePath = storage_path('app/library_data.json');
+            $filePath = self::dataFilePath();
             if (file_exists($filePath)) {
                 $fileContent = json_decode(file_get_contents($filePath), true);
                 if (is_array($fileContent)) {
@@ -158,11 +163,12 @@ class Library
         session(['lib' => $vars]);
 
         try {
-            $path = storage_path('app');
+            $filePath = self::dataFilePath();
+            $path = dirname($filePath);
             if (! is_dir($path)) {
                 mkdir($path, 0755, true);
             }
-            file_put_contents($path.'/library_data.json', json_encode($vars, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            file_put_contents($filePath, json_encode($vars, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
         } catch (\Throwable $e) {
             // Abaikan kesalahan penulisan berkas bila izin terbatas
         }
@@ -201,6 +207,9 @@ class Library
             }
         }
 
+        if (empty($this->books) && ! session()->has('lib')) {
+            $this->seedBooks();
+        }
         if (empty($this->auditLogs)) {
             $this->seedAuditLogs();
         }
@@ -213,6 +222,12 @@ class Library
     }
 
     protected function seed(): void
+    {
+        $this->seedBooks();
+        $this->seedLoansAndOthers();
+    }
+
+    protected function seedBooks(): void
     {
         $this->books = [
             [
@@ -373,7 +388,10 @@ class Library
                 ],
             ],
         ];
+    }
 
+    protected function seedLoansAndOthers(): void
+    {
         $this->loans = [
             ['id' => 1, 'code' => 'TRX-2026-9810', 'b' => 3, 'w' => 'Herdman', 'd' => $this->due(5), 'borrowed_at' => Carbon::today()->subDays(2)->format('d M Y'), 'fine_waived' => false],
             ['id' => 2, 'code' => 'TRX-2026-9811', 'b' => 1, 'w' => 'Herdman', 'd' => $this->due(11), 'borrowed_at' => Carbon::today()->subDays(1)->format('d M Y'), 'fine_waived' => false],
@@ -825,7 +843,8 @@ class Library
     {
         return array_values(array_filter($this->books, function ($b) use ($q, $topic) {
             $okTopic = $topic === '' || $b['c'] === $topic;
-            $okQ = $q === '' || mb_stripos($b['t'].$b['a'].$b['c'], $q) !== false;
+            $searchable = ($b['t'] ?? '').' '.($b['a'] ?? '').' '.($b['c'] ?? '').' '.($b['s'] ?? '').' '.($b['isbn'] ?? '');
+            $okQ = $q === '' || mb_stripos($searchable, $q) !== false;
 
             return $okTopic && $okQ;
         }));

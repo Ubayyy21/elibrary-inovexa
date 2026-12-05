@@ -12,7 +12,9 @@
         $userNumber = 'NIP : INX-ADM-2026-04';
     }
     $userRole = $isMember ? 'Anggota Reguler' : ($r === 'admin' ? 'Admin Pegawai & Tata Kelola' : 'Super Admin');
-    $firstLetter = $r === 'super' ? 'AR' : mb_strtoupper(mb_substr($userName, 0, 1));
+    $firstLetter = $r === 'super'
+        ? mb_strtoupper(mb_substr($userName, 0, 2))
+        : mb_strtoupper(mb_substr($userName, 0, 1));
     $tagLabel = $isMember ? 'PORTAL ANGGOTA' : ($r === 'admin' ? 'AKTIVITAS PETUGAS SIRKULASI' : 'KONSOL SUPER ADMIN');
 @endphp
 
@@ -44,13 +46,13 @@
             </div>
             <div class="figma-super-user-card">
                 <div class="figma-avatar-circle figma-avatar-super">
-                    <span>AR</span>
+                    <span>{{ $firstLetter }}</span>
                     <span class="figma-avatar-status-dot"></span>
                 </div>
                 <div class="figma-user-meta">
-                    <b>Ari</b>
+                    <b>{{ $userName }}</b>
                     <small>Super Admin</small>
-                    <div class="figma-user-id">NIP : INX-ADM-2026-04</div>
+                    <div class="figma-user-id">{{ $userNumber }}</div>
                 </div>
             </div>
         @else
@@ -163,10 +165,10 @@
                 </button>
                 <div class="figma-topbar-user-pill">
                     <div class="figma-topbar-user-info" style="text-align:right">
-                        <span class="topbar-user-name" style="font-weight:700">Ari</span>
+                        <span class="topbar-user-name" style="font-weight:700">{{ $userName }}</span>
                         <span class="topbar-user-role" style="color:#64748b;font-size:10.5px">Super Admin / Kepala TI</span>
                     </div>
-                    <div class="figma-topbar-user-avatar" style="background:#0f172a;color:#fff;font-weight:700;font-size:12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center">AR</div>
+                    <div class="figma-topbar-user-avatar" style="background:#0f172a;color:#fff;font-weight:700;font-size:12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center">{{ $firstLetter }}</div>
                 </div>
             </div>
         </header>
