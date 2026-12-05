@@ -121,7 +121,7 @@
                 <div style="font-size:11px;color:var(--m);margin:4px 0 12px">{{ $currentTab[3] }}</div>
                 @if($role === 'member')
                 <div style="font-size:11px;color:#153223;background:#f3f6f4;border:1px solid var(--ln);border-radius:6px;padding:6px 10px;margin:0 0 12px">
-                    Contoh akun terdaftar: <b>muhammaddzakyzidane@gmail.com</b> · Sandi: <b>123456</b>
+                    Contoh akun terdaftar: <b>muhammad.dzaky.zidane@gemail.com</b> · Sandi: <b>123456</b>
                 </div>
                 @endif
 

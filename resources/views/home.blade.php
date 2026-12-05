@@ -51,7 +51,7 @@
 
         <form class="sb" method="GET" action="{{ route('home') }}#katalog">
             <span style="color:#555;padding-left:6px"><x-icon name="search"/></span>
-            <input name="q" value="{{ $q }}" aria-label="Cari katalog" placeholder="Cari judul buku, pengarang, subjek katalog (e.g. Sejarah, Fiksi)">
+            <input name="q" value="{{ $q }}" aria-label="Cari katalog" placeholder="Cari judul, pengarang, penerbit, ISBN, atau subjek...">
             @if($topic)<input type="hidden" name="topic" value="{{ $topic }}">@endif
             <button class="btn or">Cari Katalog <x-icon name="arrow-right"/></button>
         </form>

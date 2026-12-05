@@ -340,7 +340,7 @@
                         <div style="font-size:13px;font-weight:600;color:var(--t);display:flex;align-items:center;gap:6px;">
                             <span><x-icon name="mail"/></span> Surel / Email
                         </div>
-                        <div style="font-size:11px;color:var(--m);margin-top:2px;">{{ strtolower(str_replace(' ', '', $userName)) }}@gmail.com</div>
+                        <div style="font-size:11px;color:var(--m);margin-top:2px;">{{ $lib->memberEmail($userName) }}</div>
                     </div>
                     <label style="position:relative;display:inline-block;width:40px;height:22px;cursor:pointer;">
                         <input type="checkbox" checked style="opacity:0;width:0;height:0;">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Library;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DashboardController extends Controller
@@ -15,12 +16,46 @@ class DashboardController extends Controller
         $menus = Library::MENU[$u['role'] ?? 'member'];
         $menu = $menu ?: 'ov';
 
-        if (! in_array($menu, array_column($menus, 0), true)) {
+        // Katalog ('cat') bukan item menu sidebar anggota, tetapi tetap boleh
+        // dibuka lewat kotak pencarian di header portal anggota.
+        $isMemberCatalog = ($u['role'] ?? 'member') === 'member' && $menu === 'cat';
+
+        if (! $isMemberCatalog && ! in_array($menu, array_column($menus, 0), true)) {
             $menu = 'ov';
         }
 
-        $my = array_values(array_filter($lib->loans, fn ($l) => ($l['w'] ?? '') === ($u['n'] ?? '')));
-        $mr = array_values(array_filter($lib->resv, fn ($r) => ($r['w'] ?? '') === ($u['n'] ?? '')));
+        $userName = $u['n'] ?? '';
+
+        // Anggota tanpa pinjaman aktif diberi pinjaman contoh sekali agar
+        // fitur perpanjangan mandiri dapat langsung dicoba.
+        if (($u['role'] ?? 'member') === 'member' && $lib->ensureDemoLoans($userName)) {
+            $lib->save();
+        }
+
+        $my = array_values(array_filter($lib->loans, fn ($l) => ($l['w'] ?? '') === $userName));
+        $loanCards = array_map(function (array $loan) use ($lib): array {
+            $book = $lib->book((int) $loan['b']);
+            $due = Carbon::parse($loan['d']);
+            $sisa = (int) floor(($due->startOfDay()->timestamp - Carbon::today()->timestamp) / 86400);
+            $renewed = ! empty($loan['renewed_at']);
+            $late = $lib->fine($loan) > 0;
+
+            return [
+                'id' => (int) $loan['id'],
+                'title' => $book['t'] ?? 'Buku',
+                'author' => $book['a'] ?? '',
+                'publisher' => $book['publisher'] ?? '',
+                'cover' => $book ? $lib->coverFor($book) : null,
+                'borrowed_at' => $loan['borrowed_at'] ?? $lib->tanggalIndo($loan['d']),
+                'due' => $loan['d'],
+                'due_label' => $lib->tanggalIndo($loan['d']),
+                'sisa' => $sisa,
+                'late' => $late,
+                'renewed' => $renewed,
+                'can_renew' => ! $renewed && ! $late,
+            ];
+        }, $my);
+        $mr = array_values(array_filter($lib->resv, fn ($r) => ($r['w'] ?? '') === $userName));
         $notifications = $lib->notifications($u);
         $notifCount = $lib->notificationCount($u);
         $catalogBooks = $lib->books;
@@ -31,7 +66,14 @@ class DashboardController extends Controller
         if ($menu === 'cat') {
             $catalogBooks = array_values(array_filter($catalogBooks, function (array $book) use ($catalogQuery, $catalogCategory): bool {
                 $matchesCategory = $catalogCategory === '' || $book['c'] === $catalogCategory;
-                $searchableText = strtolower(implode(' ', [$book['t'], $book['a'], $book['c'], $book['s']]));
+                $searchableText = strtolower(implode(' ', [
+                    $book['t'] ?? '',
+                    $book['a'] ?? '',
+                    $book['c'] ?? '',
+                    $book['s'] ?? '',
+                    $book['publisher'] ?? '',
+                    $book['isbn'] ?? '',
+                ]));
                 $matchesQuery = $catalogQuery === '' || str_contains($searchableText, strtolower($catalogQuery));
 
                 return $matchesCategory && $matchesQuery;
@@ -50,11 +92,15 @@ class DashboardController extends Controller
         }
 
         $catalogCategories = array_values(array_unique(array_map(fn (array $book): string => $book['c'], $lib->books)));
+        $catalogStats = $lib->catalogStats();
+        $popularBooks = $lib->popularBooks(4);
+        $recommendedBooks = $lib->recommendationsFor($my, 4);
         $superStats = $lib->getSuperStats();
 
         return view('dashboard', compact(
-            'u', 'lib', 'menus', 'menu', 'my', 'mr', 'notifications', 'notifCount',
-            'catalogBooks', 'catalogCategories', 'catalogQuery', 'catalogCategory', 'catalogSort', 'superStats'
+            'u', 'lib', 'menus', 'menu', 'my', 'loanCards', 'mr', 'notifications', 'notifCount',
+            'catalogBooks', 'catalogCategories', 'catalogQuery', 'catalogCategory', 'catalogSort',
+            'catalogStats', 'popularBooks', 'recommendedBooks', 'superStats'
         ));
     }
 

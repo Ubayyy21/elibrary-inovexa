@@ -106,6 +106,9 @@ class Library
     /** Laporan kustom yang dibuat petugas. */
     public array $customReports = [];
 
+    /** Nama anggota yang sudah pernah menerima pinjaman contoh (demo). */
+    public array $demoLoanMembers = [];
+
     public array $cfg = [
         'dur' => 7,
         'fine' => 1000,
@@ -147,6 +150,11 @@ class Library
 
             // Pastikan data inti dan default akun esensial tetap ada tanpa menimpa akun dinamis
             $lib->ensureCoreAccounts();
+
+            // Lengkapi katalog menjadi 70 judul untuk sesi web yang masih berisi data lama.
+            if (! in_array(PHP_SAPI, ['cli', 'phpdbg'], true) && $lib->expandCatalog(70) > 0) {
+                $lib->save();
+            }
         }
 
         return $lib;
@@ -156,6 +164,11 @@ class Library
     {
         $vars = get_object_vars($this);
         session(['lib' => $vars]);
+
+        // Jangan timpa berkas data demo saat menjalankan test suite.
+        if (app()->environment('testing')) {
+            return;
+        }
 
         try {
             $path = storage_path('app');
@@ -373,6 +386,8 @@ class Library
                 ],
             ],
         ];
+
+        $this->expandCatalog(70);
 
         $this->loans = [
             ['id' => 1, 'code' => 'TRX-2026-9810', 'b' => 3, 'w' => 'Herdman', 'd' => $this->due(5), 'borrowed_at' => Carbon::today()->subDays(2)->format('d M Y'), 'fine_waived' => false],
@@ -821,11 +836,324 @@ class Library
         return false;
     }
 
+    /**
+     * Jumlah eksemplar yang sedang tersedia di rak untuk sebuah judul.
+     *
+     * @param  array<string, mixed>  $book
+     */
+    public function availableCopies(array $book): int
+    {
+        if (isset($book['copies']) && is_array($book['copies'])) {
+            return count(array_filter($book['copies'], fn (array $copy): bool => ($copy['status'] ?? '') === 'Di Rak'));
+        }
+
+        return $this->out((int) ($book['id'] ?? 0)) ? 0 : (int) ($book['copies_total'] ?? 1);
+    }
+
+    /**
+     * Berapa kali sebuah judul tercatat dipinjam (menjadi dasar popularitas).
+     */
+    public function loanCount(int $bookId): int
+    {
+        return count(array_filter($this->loans, fn (array $loan): bool => (int) ($loan['b'] ?? 0) === $bookId));
+    }
+
+    /**
+     * Judul terpopuler: paling sering dipinjam, lalu jumlah eksemplar terbanyak.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function popularBooks(int $limit = 4): array
+    {
+        $books = $this->books;
+
+        usort($books, function (array $first, array $second): int {
+            $byLoans = $this->loanCount((int) $second['id']) <=> $this->loanCount((int) $first['id']);
+            if ($byLoans !== 0) {
+                return $byLoans;
+            }
+
+            return (int) ($second['copies_total'] ?? 0) <=> (int) ($first['copies_total'] ?? 0);
+        });
+
+        return array_slice($books, 0, max(0, $limit));
+    }
+
+    /**
+     * Rekomendasi judul untuk anggota: utamakan kategori yang pernah dipinjam,
+     * lalu lengkapi dengan judul terpopuler yang belum dipinjam.
+     *
+     * @param  array<int, array<string, mixed>>  $loans
+     * @return array<int, array<string, mixed>>
+     */
+    public function recommendationsFor(array $loans, int $limit = 4): array
+    {
+        $borrowedIds = array_map(fn (array $loan): int => (int) ($loan['b'] ?? 0), $loans);
+
+        $categories = [];
+        foreach ($borrowedIds as $bookId) {
+            $book = $this->book($bookId);
+            if ($book !== null && isset($book['c'])) {
+                $categories[$book['c']] = true;
+            }
+        }
+
+        $picked = [];
+        foreach ($this->books as $book) {
+            $bookId = (int) ($book['id'] ?? 0);
+            if (in_array($bookId, $borrowedIds, true) || isset($picked[$bookId])) {
+                continue;
+            }
+            if ($categories !== [] && ! isset($categories[$book['c'] ?? ''])) {
+                continue;
+            }
+            $picked[$bookId] = $book;
+            if (count($picked) >= $limit) {
+                break;
+            }
+        }
+
+        if (count($picked) < $limit) {
+            foreach ($this->popularBooks(count($this->books)) as $book) {
+                $bookId = (int) ($book['id'] ?? 0);
+                if (in_array($bookId, $borrowedIds, true) || isset($picked[$bookId])) {
+                    continue;
+                }
+                $picked[$bookId] = $book;
+                if (count($picked) >= $limit) {
+                    break;
+                }
+            }
+        }
+
+        return array_slice(array_values($picked), 0, max(0, $limit));
+    }
+
+    /**
+     * Jumlah eksemplar yang sedang dipinjam untuk sebuah judul.
+     *
+     * @param  array<string, mixed>  $book
+     */
+    public function borrowedCopies(array $book): int
+    {
+        $total = (int) ($book['copies_total'] ?? count($book['copies'] ?? []));
+
+        return max(0, $total - $this->availableCopies($book));
+    }
+
+    /**
+     * Ringkasan judul, eksemplar, dan eksemplar yang sedang dipinjam.
+     *
+     * @return array{titles:int, copies:int, available:int, borrowed:int}
+     */
+    public function catalogStats(): array
+    {
+        $copies = 0;
+        $available = 0;
+
+        foreach ($this->books as $book) {
+            $copies += (int) ($book['copies_total'] ?? count($book['copies'] ?? []));
+            $available += $this->availableCopies($book);
+        }
+
+        return [
+            'titles' => count($this->books),
+            'copies' => $copies,
+            'available' => $available,
+            'borrowed' => max(0, $copies - $available),
+        ];
+    }
+
+    /**
+     * Lengkapi katalog sampai jumlah target (default 70 judul).
+     *
+     * @return int jumlah buku yang ditambahkan
+     */
+    public function expandCatalog(int $target = 70): int
+    {
+        if (count($this->books) >= $target) {
+            return 0;
+        }
+
+        $maxId = 0;
+        foreach ($this->books as $book) {
+            $maxId = max($maxId, (int) ($book['id'] ?? 0));
+        }
+
+        $added = 0;
+
+        foreach ($this->catalogTemplates() as $row) {
+            if (count($this->books) >= $target) {
+                break;
+            }
+            $maxId++;
+            $this->books[] = $this->buildCatalogBook($maxId, $row);
+            $added++;
+        }
+
+        $generic = 1;
+        while (count($this->books) < $target) {
+            $maxId++;
+            $this->books[] = $this->buildCatalogBook($maxId, [
+                't' => 'Koleksi Referensi Inovexa '.$generic,
+                'a' => 'Tim Penyusun Inovexa',
+                'c' => self::TOPICS[$generic % count(self::TOPICS)],
+                'publisher' => 'Inovexa Press',
+                'year' => 2012 + ($generic % 12),
+            ]);
+            $generic++;
+            $added++;
+        }
+
+        if ($maxId > $this->lastId) {
+            $this->lastId = $maxId;
+        }
+
+        return $added;
+    }
+
+    /**
+     * Sumber data untuk melengkapi katalog menjadi 70 judul.
+     *
+     * @return array<int, array{t:string, a:string, c:string, publisher:string, year:int}>
+     */
+    protected function catalogTemplates(): array
+    {
+        return [
+            ['t' => 'Homo Deus: Masa Depan Umat Manusia', 'a' => 'Yuval Noah Harari', 'c' => 'Sejarah Nusantara', 'publisher' => 'KPG', 'year' => 2016],
+            ['t' => '21 Pelajaran untuk Abad ke-21', 'a' => 'Yuval Noah Harari', 'c' => 'Sejarah Nusantara', 'publisher' => 'KPG', 'year' => 2018],
+            ['t' => 'Sejarah Indonesia Modern 1200-2008', 'a' => 'M.C. Ricklefs', 'c' => 'Sejarah Nusantara', 'publisher' => 'Serambi', 'year' => 2008],
+            ['t' => 'Nusantara: Sejarah Indonesia', 'a' => 'Bernard H.M. Vlekke', 'c' => 'Sejarah Nusantara', 'publisher' => 'Kepik', 'year' => 2008],
+            ['t' => 'Majapahit: Batas Kota dan Jejak Kejayaan', 'a' => 'Agus Aris Munandar', 'c' => 'Sejarah Nusantara', 'publisher' => 'Wedatama Widya Sastra', 'year' => 2015],
+            ['t' => 'Api Sejarah Jilid 1', 'a' => 'Ahmad Mansur Suryanegara', 'c' => 'Sejarah Nusantara', 'publisher' => 'Surya Pena Gemilang', 'year' => 2009],
+            ['t' => 'Pangeran Diponegoro: Menggagas Ratu Adil', 'a' => 'Peter Carey', 'c' => 'Sejarah Nusantara', 'publisher' => 'Kepik', 'year' => 2017],
+            ['t' => 'Sejarah Kerajaan Sriwijaya', 'a' => 'Slamet Muljana', 'c' => 'Sejarah Nusantara', 'publisher' => 'LKiS', 'year' => 2006],
+            ['t' => 'Gajah Mada: Pahlawan Nusantara', 'a' => 'Slamet Muljana', 'c' => 'Sejarah Nusantara', 'publisher' => 'Balai Pustaka', 'year' => 2008],
+            ['t' => 'The History of Java', 'a' => 'Thomas Stamford Raffles', 'c' => 'Sejarah Nusantara', 'publisher' => 'Narasi', 'year' => 2014],
+            ['t' => 'Sang Pemimpi', 'a' => 'Andrea Hirata', 'c' => 'Fiksi & Sastra', 'publisher' => 'Bentang Pustaka', 'year' => 2006],
+            ['t' => 'Edensor', 'a' => 'Andrea Hirata', 'c' => 'Fiksi & Sastra', 'publisher' => 'Bentang Pustaka', 'year' => 2007],
+            ['t' => 'Maryamah Karpov', 'a' => 'Andrea Hirata', 'c' => 'Fiksi & Sastra', 'publisher' => 'Bentang Pustaka', 'year' => 2008],
+            ['t' => 'Anak Semua Bangsa', 'a' => 'Pramoedya Ananta Toer', 'c' => 'Fiksi & Sastra', 'publisher' => 'Lentera Dipantara', 'year' => 1980],
+            ['t' => 'Jejak Langkah', 'a' => 'Pramoedya Ananta Toer', 'c' => 'Fiksi & Sastra', 'publisher' => 'Lentera Dipantara', 'year' => 1985],
+            ['t' => 'Rumah Kaca', 'a' => 'Pramoedya Ananta Toer', 'c' => 'Fiksi & Sastra', 'publisher' => 'Lentera Dipantara', 'year' => 1988],
+            ['t' => 'Cantik Itu Luka', 'a' => 'Eka Kurniawan', 'c' => 'Fiksi & Sastra', 'publisher' => 'Gramedia Pustaka Utama', 'year' => 2002],
+            ['t' => 'Lelaki Harimau', 'a' => 'Eka Kurniawan', 'c' => 'Fiksi & Sastra', 'publisher' => 'Gramedia Pustaka Utama', 'year' => 2004],
+            ['t' => 'Perahu Kertas', 'a' => 'Dee Lestari', 'c' => 'Fiksi & Sastra', 'publisher' => 'Bentang Pustaka', 'year' => 2009],
+            ['t' => 'Pulang', 'a' => 'Leila S. Chudori', 'c' => 'Fiksi & Sastra', 'publisher' => 'Kepik', 'year' => 2012],
+            ['t' => 'Laut Bercerita', 'a' => 'Leila S. Chudori', 'c' => 'Fiksi & Sastra', 'publisher' => 'Kepik', 'year' => 2017],
+            ['t' => 'Hujan Bulan Juni', 'a' => 'Sapardi Djoko Damono', 'c' => 'Fiksi & Sastra', 'publisher' => 'Gramedia Pustaka Utama', 'year' => 1994],
+            ['t' => 'R for Data Science', 'a' => 'Hadley Wickham', 'c' => 'Sains & Data', 'publisher' => 'O\'Reilly Media', 'year' => 2017],
+            ['t' => 'Python Data Science Handbook', 'a' => 'Jake VanderPlas', 'c' => 'Sains & Data', 'publisher' => 'O\'Reilly Media', 'year' => 2016],
+            ['t' => 'Statistika untuk Penelitian', 'a' => 'Sugiyono', 'c' => 'Sains & Data', 'publisher' => 'Alfabeta', 'year' => 2019],
+            ['t' => 'Matematika Diskrit dan Aplikasinya', 'a' => 'Rinaldi Munir', 'c' => 'Sains & Data', 'publisher' => 'Informatika', 'year' => 2012],
+            ['t' => 'Kalkulus Jilid 1', 'a' => 'Edwin J. Purcell', 'c' => 'Sains & Data', 'publisher' => 'Erlangga', 'year' => 2003],
+            ['t' => 'Fisika Dasar Jilid 1', 'a' => 'David Halliday', 'c' => 'Sains & Data', 'publisher' => 'Erlangga', 'year' => 2010],
+            ['t' => 'Kimia Dasar', 'a' => 'Raymond Chang', 'c' => 'Sains & Data', 'publisher' => 'Erlangga', 'year' => 2015],
+            ['t' => 'Biologi Molekuler Sel', 'a' => 'Bruce Alberts', 'c' => 'Sains & Data', 'publisher' => 'Erlangga', 'year' => 2014],
+            ['t' => 'Pengantar Statistika', 'a' => 'Ronald E. Walpole', 'c' => 'Sains & Data', 'publisher' => 'Gramedia', 'year' => 2012],
+            ['t' => 'Algoritma dan Pemrograman', 'a' => 'Rinaldi Munir', 'c' => 'Sains & Data', 'publisher' => 'Informatika', 'year' => 2016],
+            ['t' => 'Kecerdasan Buatan', 'a' => 'Suyanto', 'c' => 'Sains & Data', 'publisher' => 'Andi Offset', 'year' => 2014],
+            ['t' => 'Machine Learning untuk Pemula', 'a' => 'Tim Data Science ID', 'c' => 'Sains & Data', 'publisher' => 'Inovexa Press', 'year' => 2022],
+            ['t' => 'Clean Code', 'a' => 'Robert C. Martin', 'c' => 'Teknologi Informasi', 'publisher' => 'Prentice Hall', 'year' => 2008],
+            ['t' => 'The Pragmatic Programmer', 'a' => 'Andrew Hunt', 'c' => 'Teknologi Informasi', 'publisher' => 'Addison-Wesley', 'year' => 1999],
+            ['t' => 'Design Patterns', 'a' => 'Erich Gamma', 'c' => 'Teknologi Informasi', 'publisher' => 'Addison-Wesley', 'year' => 1994],
+            ['t' => 'Refactoring', 'a' => 'Martin Fowler', 'c' => 'Teknologi Informasi', 'publisher' => 'Addison-Wesley', 'year' => 2018],
+            ['t' => 'Introduction to Algorithms', 'a' => 'Thomas H. Cormen', 'c' => 'Teknologi Informasi', 'publisher' => 'MIT Press', 'year' => 2009],
+            ['t' => 'Laravel: Up & Running', 'a' => 'Matt Stauffer', 'c' => 'Teknologi Informasi', 'publisher' => 'O\'Reilly Media', 'year' => 2019],
+            ['t' => 'JavaScript: The Good Parts', 'a' => 'Douglas Crockford', 'c' => 'Teknologi Informasi', 'publisher' => 'O\'Reilly Media', 'year' => 2008],
+            ['t' => 'Learning PHP, MySQL & JavaScript', 'a' => 'Robin Nixon', 'c' => 'Teknologi Informasi', 'publisher' => 'O\'Reilly Media', 'year' => 2021],
+            ['t' => 'Database System Concepts', 'a' => 'Abraham Silberschatz', 'c' => 'Teknologi Informasi', 'publisher' => 'McGraw-Hill', 'year' => 2019],
+            ['t' => 'Computer Networks', 'a' => 'Andrew S. Tanenbaum', 'c' => 'Teknologi Informasi', 'publisher' => 'Pearson', 'year' => 2011],
+            ['t' => 'Operating System Concepts', 'a' => 'Abraham Silberschatz', 'c' => 'Teknologi Informasi', 'publisher' => 'Wiley', 'year' => 2018],
+            ['t' => 'Pemrograman Web Modern', 'a' => 'Tim Inovexa', 'c' => 'Teknologi Informasi', 'publisher' => 'Inovexa Press', 'year' => 2023],
+            ['t' => 'Rich Dad Poor Dad', 'a' => 'Robert T. Kiyosaki', 'c' => 'Bisnis & Finansial', 'publisher' => 'Warner Books', 'year' => 1997],
+            ['t' => 'The Lean Startup', 'a' => 'Eric Ries', 'c' => 'Bisnis & Finansial', 'publisher' => 'Crown Business', 'year' => 2011],
+            ['t' => 'Zero to One', 'a' => 'Peter Thiel', 'c' => 'Bisnis & Finansial', 'publisher' => 'Crown Business', 'year' => 2014],
+            ['t' => 'Good to Great', 'a' => 'Jim Collins', 'c' => 'Bisnis & Finansial', 'publisher' => 'HarperBusiness', 'year' => 2001],
+            ['t' => 'Start with Why', 'a' => 'Simon Sinek', 'c' => 'Bisnis & Finansial', 'publisher' => 'Portfolio', 'year' => 2009],
+            ['t' => 'Thinking, Fast and Slow', 'a' => 'Daniel Kahneman', 'c' => 'Bisnis & Finansial', 'publisher' => 'Farrar, Straus and Giroux', 'year' => 2011],
+            ['t' => 'The Intelligent Investor', 'a' => 'Benjamin Graham', 'c' => 'Bisnis & Finansial', 'publisher' => 'HarperBusiness', 'year' => 1949],
+            ['t' => 'Manajemen Pemasaran', 'a' => 'Philip Kotler', 'c' => 'Bisnis & Finansial', 'publisher' => 'Erlangga', 'year' => 2016],
+            ['t' => 'Manajemen Keuangan', 'a' => 'Eugene F. Brigham', 'c' => 'Bisnis & Finansial', 'publisher' => 'Erlangga', 'year' => 2018],
+            ['t' => 'Pengantar Bisnis', 'a' => 'Jeff Madura', 'c' => 'Bisnis & Finansial', 'publisher' => 'Salemba Empat', 'year' => 2014],
+            ['t' => 'Cultural Studies: Teori dan Praktik', 'a' => 'Chris Barker', 'c' => 'Arsip Kebudayaan', 'publisher' => 'Bentang Pustaka', 'year' => 2011],
+            ['t' => 'Antropologi Budaya', 'a' => 'Koentjaraningrat', 'c' => 'Arsip Kebudayaan', 'publisher' => 'Rineka Cipta', 'year' => 2009],
+            ['t' => 'Sejarah Kebudayaan Indonesia', 'a' => 'R. Soekmono', 'c' => 'Arsip Kebudayaan', 'publisher' => 'Kanisius', 'year' => 2010],
+            ['t' => 'Wayang: Warisan Budaya Nusantara', 'a' => 'Direktorat Kebudayaan', 'c' => 'Arsip Kebudayaan', 'publisher' => 'Kemdikbud', 'year' => 2018],
+            ['t' => 'Batik: Warisan Budaya Dunia', 'a' => 'Tim Museum Batik', 'c' => 'Arsip Kebudayaan', 'publisher' => 'Inovexa Press', 'year' => 2019],
+            ['t' => 'Rumah Adat Nusantara', 'a' => 'Tim Arsip Nasional', 'c' => 'Arsip Kebudayaan', 'publisher' => 'Arsip Nasional RI', 'year' => 2016],
+        ];
+    }
+
+    /**
+     * Bentuk satu entri buku katalog dari baris sumber.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    protected function buildCatalogBook(int $id, array $row): array
+    {
+        $category = $row['c'] ?? self::TOPICS[$id % count(self::TOPICS)];
+
+        $shelfPrefix = [
+            'Sejarah Nusantara' => 'Sejarah',
+            'Fiksi & Sastra' => 'Fiksi',
+            'Sains & Data' => 'Sains',
+            'Arsip Kebudayaan' => 'Arsip',
+            'Teknologi Informasi' => 'IT',
+            'Bisnis & Finansial' => 'Bisnis',
+        ][$category] ?? 'Umum';
+
+        $ddc = [
+            'Sejarah Nusantara' => '900',
+            'Fiksi & Sastra' => '899',
+            'Sains & Data' => '500',
+            'Arsip Kebudayaan' => '306',
+            'Teknologi Informasi' => '004',
+            'Bisnis & Finansial' => '650',
+        ][$category] ?? '000';
+
+        $total = 2 + ($id % 5);
+        $borrowed = $id % 3;
+        $copies = [];
+        for ($n = 1; $n <= $total; $n++) {
+            $copies[] = [
+                'barcode' => 'INX-EK-'.str_pad((string) (9000 + ($id * 10) + $n), 4, '0', STR_PAD_LEFT).'-'.str_pad((string) $n, 2, '0', STR_PAD_LEFT),
+                'status' => $n <= $borrowed ? 'Dipinjam' : 'Di Rak',
+                'rfid' => 'ISO 15693 · Verified',
+            ];
+        }
+
+        return [
+            'id' => $id,
+            't' => $row['t'],
+            'a' => $row['a'],
+            'c' => $category,
+            's' => 'Rak '.$shelfPrefix.' '.str_pad((string) (($id % 20) + 1), 2, '0', STR_PAD_LEFT),
+            'h' => 120 + (($id * 37) % 260),
+            'isbn' => '978-602-'.str_pad((string) (100 + (($id * 7) % 900)), 3, '0', STR_PAD_LEFT).'-'.str_pad((string) (1000 + $id), 4, '0', STR_PAD_LEFT).'-'.($id % 10),
+            'ddc' => $ddc,
+            'publisher' => $row['publisher'] ?? 'Inovexa Press',
+            'year' => (int) ($row['year'] ?? (2000 + ($id % 25))),
+            'edition' => 'Cetakan ke-1',
+            'copies_total' => $total,
+            'status' => 'terverifikasi',
+            'copies' => $copies,
+        ];
+    }
+
     public function filter(string $q = '', string $topic = ''): array
     {
         return array_values(array_filter($this->books, function ($b) use ($q, $topic) {
             $okTopic = $topic === '' || $b['c'] === $topic;
-            $okQ = $q === '' || mb_stripos($b['t'].$b['a'].$b['c'], $q) !== false;
+            $haystack = implode(' ', [
+                $b['t'] ?? '',
+                $b['a'] ?? '',
+                $b['c'] ?? '',
+                $b['publisher'] ?? '',
+                $b['isbn'] ?? '',
+            ]);
+            $okQ = $q === '' || mb_stripos($haystack, $q) !== false;
 
             return $okTopic && $okQ;
         }));
@@ -906,6 +1234,82 @@ class Library
         }
 
         return ['success' => false, 'message' => 'Data pinjaman tidak ditemukan'];
+    }
+
+    /**
+     * Beri pinjaman contoh satu kali untuk anggota tanpa pinjaman aktif,
+     * agar tombol perpanjangan mandiri dapat langsung dicoba (data demo).
+     *
+     * @return bool true bila pinjaman contoh baru dibuat
+     */
+    public function ensureDemoLoans(string $who): bool
+    {
+        $who = trim($who);
+
+        if ($who === '' || in_array($who, $this->demoLoanMembers, true)) {
+            return false;
+        }
+
+        $this->demoLoanMembers[] = $who;
+
+        foreach ($this->loans as $loan) {
+            if (($loan['w'] ?? '') === $who) {
+                return false;
+            }
+        }
+
+        foreach ([1, 3] as $index => $bookId) {
+            $borrowedAt = Carbon::today()->subDays($index + 1);
+
+            $this->loans[] = [
+                'id' => $this->nextLoanId(),
+                'code' => 'TRX-'.date('Y').'-'.rand(1000, 9999),
+                'b' => $bookId,
+                'w' => $who,
+                'd' => $this->due($index === 0 ? 3 : 10),
+                'borrowed_at' => $this->tanggalIndo($borrowedAt->toDateString()),
+                'fine_waived' => false,
+            ];
+        }
+
+        $this->logAudit('Sirkulasi', 'Sistem', 'Pinjaman Contoh', 'Membuat pinjaman contoh untuk '.$who);
+
+        return true;
+    }
+
+    protected function nextLoanId(): int
+    {
+        $max = 0;
+
+        foreach ($this->loans as $loan) {
+            $max = max($max, (int) ($loan['id'] ?? 0));
+        }
+
+        return $max + 1;
+    }
+
+    /** Format tanggal Indonesia singkat, mis. "28 Okt 2026". */
+    public function tanggalIndo(string $date): string
+    {
+        $bulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $d = Carbon::parse($date);
+
+        return $d->day.' '.$bulan[$d->month].' '.$d->year;
+    }
+
+    /** Nama berkas sampul koleksi berdasarkan ID buku. */
+    public function coverFor(array $book): ?string
+    {
+        return [
+            1 => 'laskar pelangi.jpeg',
+            2 => 'Filosofi Teras.jpeg',
+            3 => 'Sapiens Riwayat Singkat Umat Manusia.jpeg',
+            4 => 'Metodologi Penelitian Kualitatif.jpeg',
+            5 => 'Bumi Manusia.jpeg',
+            6 => 'bisnis onlain.jpeg',
+            7 => 'The Psychology of Money.jpeg',
+            8 => 'Prinsip Desain Antarmuka Modern.jpeg',
+        ][$book['id'] ?? 0] ?? null;
     }
 
     public function lend(string $who, int $bookId): void
@@ -1757,7 +2161,7 @@ class Library
 
     public function memberEmail(string $name): string
     {
-        return strtolower(str_replace(' ', '', trim($name))).'@gmail.com';
+        return strtolower(preg_replace('/\s+/', '.', trim($name))).'@gemail.com';
     }
 
     public function memberAccountIdByEmail(string $email): ?string

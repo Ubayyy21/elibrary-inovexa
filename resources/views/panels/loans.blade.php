@@ -29,15 +29,20 @@
             <span style="font-size:10px;background:rgba(22,101,52,.4);color:#4ade80;border:1px solid rgba(74,222,128,.3);padding:3px 10px;border-radius:99px;font-weight:600">Status: Aktif</span>
         </div>
 
+        @php
+            $kuota = $lib->cfg['max_quota'] ?? 3;
+            $dipakai = count($loanCards);
+            $sisaKuota = max($kuota - $dipakai, 0);
+        @endphp
         <div style="margin-bottom:20px">
             <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
                 <span style="color:#cbd5e1">Kuota Peminjaman Buku Fisik</span>
-                <b style="color:#fff">2 / 3 Buku</b>
+                <b style="color:#fff">{{ $dipakai }} / {{ $kuota }} Buku</b>
             </div>
             <div style="width:100%;height:6px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden">
-                <div style="width:66.6%;height:100%;background:#4ade80;border-radius:99px"></div>
+                <div style="width:{{ $kuota > 0 ? round($dipakai / $kuota * 100, 1) : 0 }}%;height:100%;background:#4ade80;border-radius:99px"></div>
             </div>
-            <small style="font-size:10px;color:#94a3b8;display:block;margin-top:6px">Tersisa 1 kuota peminjaman aktif yang dapat Anda gunakan.</small>
+            <small style="font-size:10px;color:#94a3b8;display:block;margin-top:6px">Tersisa {{ $sisaKuota }} kuota peminjaman aktif yang dapat Anda gunakan.</small>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;border-top:1px solid rgba(255,255,255,.12);padding-top:18px">
@@ -63,69 +68,54 @@
     <div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
             <h3 style="font-size:15px;margin:0;font-weight:700">KOLEKSI FISIK SEDANG DIPINJAM</h3>
-            <span style="font-size:11px;color:var(--m);font-weight:600">2 Koleksi Aktif</span>
+            <span style="font-size:11px;color:var(--m);font-weight:600">{{ count($loanCards) }} Koleksi Aktif</span>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:14px">
-            {{-- Buku 1: Laskar Pelangi --}}
-            <div class="card" data-due="2026-10-25" data-sisa="4" style="display:flex;gap:16px;align-items:center;padding:16px;background:#fff">
-                <div style="width:56px;height:74px;border-radius:6px;background:url('{{ asset('foto/laskar pelangi.jpeg') }}') center/cover no-repeat;flex-shrink:0;border:1px solid var(--ln)"></div>
-                
+            @forelse($loanCards as $card)
+            <div class="card" data-due="{{ $card['due'] }}" data-sisa="{{ max($card['sisa'], 0) }}" style="display:flex;gap:16px;align-items:center;padding:16px;background:#fff">
+                @if($card['cover'])
+                <div style="width:56px;height:74px;border-radius:6px;background:url('{{ asset('foto/'.$card['cover']) }}') center/cover no-repeat;flex-shrink:0;border:1px solid var(--ln)"></div>
+                @else
+                <div style="width:56px;height:74px;border-radius:6px;background:#e5e7eb;display:grid;place-items:center;font-weight:700;color:var(--m);flex-shrink:0;border:1px solid var(--ln)">{{ mb_substr($card['title'], 0, 1) }}</div>
+                @endif
+
                 <div style="flex:1">
-                    <div style="display:flex;justify-content:space-between;align-items:start">
+                    <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
                         <div>
-                            <span style="font-size:9px;color:var(--m);font-family:monospace;background:#f3f4f6;padding:1px 6px;border-radius:4px">BARCODE: BUK-0004-LP</span>
-                            <h4 style="margin:4px 0 2px;font-size:15px;font-weight:700">Laskar Pelangi</h4>
-                            <small style="color:var(--m);font-size:11.5px">Andrea Hirata &bull; Penerbit: Bentang Pustaka</small>
+                            <span style="font-size:9px;color:var(--m);font-family:monospace;background:#f3f4f6;padding:1px 6px;border-radius:4px">KODE PINJAM: TRX-{{ $card['id'] }}</span>
+                            <h4 style="margin:4px 0 2px;font-size:15px;font-weight:700">{{ $card['title'] }}</h4>
+                            <small style="color:var(--m);font-size:11.5px">{{ $card['author'] }}@if($card['publisher']) &bull; Penerbit: {{ $card['publisher'] }}@endif</small>
                         </div>
-<span class="pill" style="background:#fef3e7;color:#b45309;font-weight:700"><x-icon name="alarm-clock"/> Sisa 4 Hari</span>
+                        @if($card['late'])
+                        <span class="pill" style="background:#fee2e2;color:#dc2626;font-weight:700"><x-icon name="alarm-clock"/> Terlambat</span>
+                        @else
+                        <span class="pill" style="background:#fef3e7;color:#b45309;font-weight:700"><x-icon name="alarm-clock"/> Sisa {{ max($card['sisa'], 0) }} Hari</span>
+                        @endif
                     </div>
 
-                    <div style="display:flex;gap:32px;margin-top:12px;font-size:11.5px;color:var(--m);border-top:1px solid var(--ln);padding-top:10px">
-                        <div>Tgl Pinjam:<br><b style="color:var(--t)">18 Okt 2026</b></div>
-                        <div>Batas Waktu/Jatuh Tempo:<br><b class="loan-due" style="color:#b45309">25 Okt 2026</b></div>
-                        <div>Status Perpanjangan:<br><b class="loan-status" style="color:var(--ok)">Tersedia (1x)</b></div>
+                    <div style="display:flex;gap:32px;margin-top:12px;font-size:11.5px;color:var(--m);border-top:1px solid var(--ln);padding-top:10px;flex-wrap:wrap">
+                        <div>Tgl Pinjam:<br><b style="color:var(--t)">{{ $card['borrowed_at'] }}</b></div>
+                        <div>Batas Waktu/Jatuh Tempo:<br><b class="loan-due" style="color:{{ $card['late'] ? '#dc2626' : '#b45309' }}">{{ $card['due_label'] }}</b></div>
+                        <div>Status Perpanjangan:<br><b class="loan-status" style="color:{{ $card['renewed'] || $card['late'] ? 'var(--m)' : 'var(--ok)' }}">{{ $card['renewed'] ? 'Tidak Tersedia (0x)' : ($card['late'] ? 'Terlambat' : 'Tersedia (1x)') }}</b></div>
                     </div>
 
-                    <div style="display:flex;gap:8px;margin-top:12px">
-<form method="POST" action="{{ route('loan.renew', 2) }}">
+                    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+                        @if($card['can_renew'])
+                        <form method="POST" action="{{ route('loan.renew', $card['id']) }}">
                             @csrf
                             <button class="btn" type="submit" style="font-size:11px;padding:6px 14px;background:#153223;display:flex;align-items:center;gap:4px"><x-icon name="refresh"/> Perpanjang (+7 Hari)</button>
                         </form>
+                        @else
+                        <button class="btn" type="button" disabled style="font-size:11px;padding:6px 14px;background:#e5e7eb;color:var(--m);display:flex;align-items:center;gap:4px;cursor:default"><x-icon name="refresh"/> {{ $card['renewed'] ? 'Diperpanjang' : 'Tidak Tersedia' }}</button>
+                        @endif
                         <button class="btn ghost" style="font-size:11px;padding:6px 14px;display:flex;align-items:center;gap:4px" onclick="toast('QR Balik Drop-Box siap dipindai')"><x-icon name="square"/> QR Balik Drop-Box</button>
                     </div>
                 </div>
             </div>
-
-            {{-- Buku 2: Sapiens --}}
-            <div class="card" data-due="2026-10-26" data-sisa="5" style="display:flex;gap:16px;align-items:center;padding:16px;background:#fff">
-                <div style="width:56px;height:74px;border-radius:6px;background:url('{{ asset('foto/Sapiens Riwayat Singkat Umat Manusia.jpeg') }}') center/cover no-repeat;flex-shrink:0;border:1px solid var(--ln)"></div>
-                
-                <div style="flex:1">
-                    <div style="display:flex;justify-content:space-between;align-items:start">
-                        <div>
-                            <span style="font-size:9px;color:var(--m);font-family:monospace;background:#f3f4f6;padding:1px 6px;border-radius:4px">BARCODE: BUK-0021-SP</span>
-                            <h4 style="margin:4px 0 2px;font-size:15px;font-weight:700">Sapiens: Riwayat Singkat Umat Manusia</h4>
-                            <small style="color:var(--m);font-size:11.5px">Yuval Noah Harari &bull; Penerbit: KPG (Kepustakaan Populer Gramedia)</small>
-                        </div>
-<span class="pill" style="background:#fef3e7;color:#b45309;font-weight:700"><x-icon name="alarm-clock"/> Sisa 5 Hari</span>
-                    </div>
-
-                    <div style="display:flex;gap:32px;margin-top:12px;font-size:11.5px;color:var(--m);border-top:1px solid var(--ln);padding-top:10px">
-                        <div>Tgl Pinjam:<br><b style="color:var(--t)">12 Okt 2026</b></div>
-                        <div>Batas Waktu/Jatuh Tempo:<br><b class="loan-due" style="color:#b45309">26 Okt 2026</b></div>
-                        <div>Status Perpanjangan:<br><b class="loan-status" style="color:var(--ok)">Tersedia (1x)</b></div>
-                    </div>
-
-                    <div style="display:flex;gap:8px;margin-top:12px">
-<form method="POST" action="{{ route('loan.renew', 1) }}">
-                            @csrf
-                            <button class="btn" type="submit" style="font-size:11px;padding:6px 14px;background:#153223;display:flex;align-items:center;gap:4px"><x-icon name="refresh"/> Perpanjang (+7 Hari)</button>
-                        </form>
-                        <button class="btn ghost" style="font-size:11px;padding:6px 14px;display:flex;align-items:center;gap:4px" onclick="toast('Menampilkan detail koleksi')"><x-icon name="book-open"/> Detail Koleksi</button>
-                    </div>
-                </div>
-            </div>
+            @empty
+            <div class="card" style="padding:24px;text-align:center;background:#fff;color:var(--m);font-size:12.5px">Tidak ada koleksi fisik yang sedang dipinjam saat ini.</div>
+            @endforelse
         </div>
 
         {{-- Panduan Sirkulasi Mandiri --}}

@@ -227,7 +227,7 @@
         <header class="figma-topbar figma-topbar-light">
             <form action="{{ route('dashboard', 'cat') }}" method="GET" class="figma-search-pill figma-search-pill-light" style="max-width:380px;margin:0;border:0;padding:0;background:none">
                 <span class="figma-search-icon" style="color:#94a3b8;display:inline-flex;align-items:center"><x-icon name="search"/></span>
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari judul buku, pengarang, ISBN katalog...">
+                <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari judul, pengarang, penerbit, atau ISBN...">
             </form>
 
             <div class="figma-topbar-actions">

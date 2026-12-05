@@ -833,7 +833,7 @@
             </div>
 
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px">
-                <a href="{{ route('dashboard', 'elib') }}" class="btn ghost" style="min-width:0;border:1px solid #eee9e3;border-radius:11px;background:#faf9f7;padding:10px 9px;text-align:left;text-decoration:none;color:var(--t);display:flex;align-items:center;gap:8px;transition:background .2s,border-color .2s">
+                <a href="{{ route('dashboard', 'cat') }}" class="btn ghost" style="min-width:0;border:1px solid #eee9e3;border-radius:11px;background:#faf9f7;padding:10px 9px;text-align:left;text-decoration:none;color:var(--t);display:flex;align-items:center;gap:8px;transition:background .2s,border-color .2s">
                     <span style="width:29px;height:29px;flex:none;border:1px solid #eee9e3;border-radius:8px;background:#fff;color:#214b38;display:grid;place-items:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4" stroke-linecap="round"/></svg></span>
                     <span style="min-width:0;display:flex;flex-direction:column;gap:2px"><b style="font-size:10px;line-height:1.2">Cari Katalog</b><small style="color:var(--m);font-size:8.5px;line-height:1.2">OPAC Inovexa</small></span>
                 </a>
@@ -851,7 +851,7 @@
 
     {{-- 4 Stat Cards Ringkasan Anggota --}}
     <div class="member-summary-grid">
-        <div class="member-summary-card"><span class="member-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h8"/></svg></span><div><div class="member-summary-label">Buku Sedang Dipinjam</div><div class="member-summary-value">2 <small>/ Maks 3 Buku</small></div><div class="member-summary-note warning"><x-icon name="triangle-alert"/> 1 buku jatuh tempo 3 hari lagi</div></div></div>
+        <div class="member-summary-card"><span class="member-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h8"/></svg></span><div><div class="member-summary-label">Buku Sedang Dipinjam</div><div class="member-summary-value">{{ count($loanCards) }} <small>/ Maks {{ $lib->cfg['max_quota'] ?? 3 }} Buku</small></div><div class="member-summary-note warning"><x-icon name="triangle-alert"/> Pantau jatuh tempo pinjaman Anda</div></div></div>
         <div class="member-summary-card"><span class="member-summary-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h5"/></svg></span><div><div class="member-summary-label">Reservasi Siap Ambil</div><div class="member-summary-value">1 <small>Buku Menunggu</small></div><div class="member-summary-note success"><x-icon name="id-card"/> Tersedia di Meja Sirkulasi</div></div></div>
         <div class="member-summary-card"><span class="member-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.3 2.3 4.8-4.8"/></svg></span><div><div class="member-summary-label">Denda Keterlambatan</div><div class="member-summary-value green">Rp 0</div><div class="member-summary-note success"><span aria-hidden="true"><x-icon name="check"/></span> Bebas denda, akun tertib</div></div></div>
         <div class="member-summary-card"><span class="member-summary-icon neutral"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2M9 10h6M9 14h6M9 18h3"/></svg></span><div><div class="member-summary-label">Total Riwayat Selesai</div><div class="member-summary-value">18 <small>Judul Buku</small></div><div class="member-summary-note"><x-icon name="star" fill/> Tingkat pembaca aktif</div></div></div>
@@ -868,43 +868,40 @@
             <small style="color:var(--m);display:block;margin-bottom:14px;font-size:11px">Pantau jatuh tempo &amp; manfaatkan fitur perpanjangan online.</small>
 
             <div style="display:flex;flex-direction:column;gap:12px">
+                @forelse($loanCards as $card)
+                @php
+                    $dueBg = $card['late'] ? '#fee2e2' : ($card['sisa'] <= 3 ? '#fef3e7' : '#dcebe2');
+                    $dueFg = $card['late'] ? '#dc2626' : ($card['sisa'] <= 3 ? '#b45309' : 'var(--ok)');
+                @endphp
                 <div style="background:#fcfbf9;border:1px solid var(--ln);border-radius:10px;padding:12px;display:flex;gap:12px;align-items:center">
                     <div style="width:48px;height:64px;background:#e5e7eb;border-radius:6px;flex-shrink:0;overflow:hidden">
-                        <img src="{{ asset('foto/Sapiens Riwayat Singkat Umat Manusia.jpeg') }}" style="width:100%;height:100%;object-fit:cover" alt="Buku">
+                        @if($card['cover'])
+                            <img src="{{ asset('foto/'.$card['cover']) }}" style="width:100%;height:100%;object-fit:cover" alt="{{ $card['title'] }}">
+                        @else
+                            <span style="display:grid;place-items:center;width:100%;height:100%;font-weight:700;color:var(--m)">{{ mb_substr($card['title'], 0, 1) }}</span>
+                        @endif
                     </div>
-                    <div style="flex:1">
-                        <span class="pill" style="background:#dcebe2;color:var(--ok);font-size:9.5px;margin-bottom:2px">KOLEKSI UMUM</span>
-                        <b style="font-size:13px;display:block">Sapiens: Riwayat Singkat Umat Manusia</b>
-                        <small style="color:var(--m);font-size:11px">Yuval Noah Harari &bull; Rak 300.1 / HAR / s</small>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px">
-                            <span>Dipinjam: 12 Okt 2026</span>
-                            <span class="ov-due" data-due="2026-10-28" data-sisa="3" style="background:#fef3e7;color:#b45309;padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 28 Okt 2026 (3 Hari Lagi)</span>
+                    <div style="flex:1;min-width:0">
+                        <span class="pill" style="background:#dcebe2;color:var(--ok);font-size:9.5px;margin-bottom:2px">SEDANG DIPINJAM</span>
+                        <b style="font-size:13px;display:block">{{ $card['title'] }}</b>
+                        <small style="color:var(--m);font-size:11px">{{ $card['author'] }}@if(!empty($card['publisher'])) &bull; {{ $card['publisher'] }}@endif</small>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px;gap:8px;flex-wrap:wrap">
+                            <span>Dipinjam: {{ $card['borrowed_at'] }}</span>
+                            <span class="ov-due" data-due="{{ $card['due'] }}" style="background:{{ $dueBg }};color:{{ $dueFg }};padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: {{ $card['due_label'] }} ({{ max($card['sisa'], 0) }} Hari Lagi)</span>
                         </div>
                     </div>
-<form method="POST" action="{{ route('loan.renew', 1) }}">
+                    @if($card['can_renew'])
+                    <form method="POST" action="{{ route('loan.renew', $card['id']) }}">
                         @csrf
                         <button class="btn" type="submit" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap">Perpanjang (1x)</button>
                     </form>
+                    @else
+                    <button class="btn" type="button" disabled style="background:#e5e7eb;color:var(--m);font-size:11px;padding:6px 12px;white-space:nowrap;cursor:default">{{ $card['renewed'] ? 'Diperpanjang' : 'Tidak Tersedia' }}</button>
+                    @endif
                 </div>
-
-                <div style="background:#fcfbf9;border:1px solid var(--ln);border-radius:10px;padding:12px;display:flex;gap:12px;align-items:center">
-                    <div style="width:48px;height:64px;background:#e5e7eb;border-radius:6px;flex-shrink:0;overflow:hidden">
-                        <img src="{{ asset('foto/laskar pelangi.jpeg') }}" style="width:100%;height:100%;object-fit:cover" alt="Buku">
-                    </div>
-                    <div style="flex:1">
-                        <span class="pill" style="background:#e8f4ed;color:#166534;font-size:9.5px;margin-bottom:2px">FIKSI &amp; SASTRA</span>
-                        <b style="font-size:13px;display:block">Laskar Pelangi</b>
-                        <small style="color:var(--m);font-size:11px">Andrea Hirata &bull; Rak 813 / HIR / l</small>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px">
-                            <span>Dipinjam: 18 Okt 2026</span>
-                            <span class="ov-due" data-due="2026-11-01" style="background:#dcebe2;color:var(--ok);padding:2px 8px;border-radius:4px;font-weight:600">Jatuh Tempo: 01 Nov 2026</span>
-                        </div>
-                    </div>
-<form method="POST" action="{{ route('loan.renew', 2) }}">
-                        @csrf
-                        <button class="btn" type="submit" style="background:#153223;font-size:11px;padding:6px 12px;white-space:nowrap">Perpanjang (1x)</button>
-                    </form>
-                </div>
+                @empty
+                <div style="border:1px dashed var(--ln);border-radius:10px;padding:20px;text-align:center;color:var(--m);font-size:12px">Tidak ada buku yang sedang dipinjam saat ini.</div>
+                @endforelse
             </div>
         </div>
 

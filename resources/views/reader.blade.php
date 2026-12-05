@@ -8,7 +8,7 @@
             <a href="{{ route('dashboard', 'elib') }}" style="color:#fff;text-decoration:none;font-weight:600;font-size:13px;padding:6px 12px;background:rgba(255,255,255,.12);border-radius:6px"><x-icon name="arrow-left"/> Tutup Buku</a>
             <div>
                 <b style="font-size:15px">{{ $b['t'] }}</b>
-                <small style="display:block;color:#a9c0b2;font-size:11px">{{ $b['a'] }} · {{ $b['c'] }}</small>
+                <small style="display:block;color:#a9c0b2;font-size:11px">{{ $b['a'] }} · {{ $b['c'] }} · ISBN {{ $b['isbn'] ?? '-' }}</small>
             </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
@@ -37,10 +37,32 @@
                 @endforeach
             </div>
 
-            <div style="border-top:1px solid var(--ln);margin-top:16px;padding-top:14px;font-size:11px;color:var(--m)">
-                <b>Lokasi Fisik Buku:</b><br>
-                {{ $b['s'] }}
-                <div style="margin-top:8px">
+            @php
+                $tersedia = $lib->availableCopies($b);
+                $totalKopi = (int) ($b['copies_total'] ?? count($b['copies'] ?? []));
+                $dipinjam = $lib->borrowedCopies($b);
+            @endphp
+            <div style="border-top:1px solid var(--ln);margin-top:16px;padding-top:14px;font-size:11.5px;color:var(--t)">
+                <div class="lbl" style="margin-bottom:8px">DETAIL BIBLIOGRAFI</div>
+                <dl style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;font-size:11.5px">
+                    <dt style="color:var(--m)">Penulis</dt>
+                    <dd style="margin:0;font-weight:600">{{ $b['a'] ?? '-' }}</dd>
+                    <dt style="color:var(--m)">ISBN</dt>
+                    <dd style="margin:0;font-family:monospace;font-weight:600">{{ $b['isbn'] ?? '-' }}</dd>
+                    <dt style="color:var(--m)">Penerbit</dt>
+                    <dd style="margin:0;font-weight:600">{{ $b['publisher'] ?? '-' }}</dd>
+                    <dt style="color:var(--m)">Tahun Terbit</dt>
+                    <dd style="margin:0;font-weight:600">{{ $b['year'] ?? '-' }}</dd>
+                    <dt style="color:var(--m)">Kategori</dt>
+                    <dd style="margin:0;font-weight:600">{{ $b['c'] ?? '-' }}</dd>
+                    <dt style="color:var(--m)">Lokasi Rak</dt>
+                    <dd style="margin:0;font-weight:600">{{ $b['s'] ?? '-' }}</dd>
+                    <dt style="color:var(--m)">Ketersediaan</dt>
+                    <dd style="margin:0;font-weight:600;color:{{ $tersedia > 0 ? 'var(--ok)' : '#dc2626' }}">{{ $tersedia > 0 ? $tersedia.' / '.$totalKopi.' tersedia' : 'Stok habis' }}</dd>
+                    <dt style="color:var(--m)">Sedang Dipinjam</dt>
+                    <dd style="margin:0;font-weight:600;color:#b45309">{{ $dipinjam }} / {{ $totalKopi }} eksemplar</dd>
+                </dl>
+                <div style="margin-top:10px">
                     <form method="POST" action="{{ route('reserve', $b['id']) }}">
                         @csrf
                         <button class="btn or" style="width:100%;font-size:11px;padding:6px 10px"><x-icon name="bookmark"/> Reservasi Buku Fisik</button>

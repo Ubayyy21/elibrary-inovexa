@@ -22,8 +22,15 @@
         <a href="{{ route('dashboard', 'resv') }}" class="catalog-primary-action">+ Reservasi Buku</a>
     </div>
 
+    <div style="display:flex;gap:18px;flex-wrap:wrap;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:var(--t)">
+        <span><b style="font-size:15px">{{ $catalogStats['titles'] }}</b> Judul Buku</span>
+        <span><b style="font-size:15px">{{ $catalogStats['copies'] }}</b> Total Eksemplar</span>
+        <span><b style="font-size:15px;color:#059669">{{ $catalogStats['available'] }}</b> Tersedia di Rak</span>
+        <span><b style="font-size:15px;color:#b45309">{{ $catalogStats['borrowed'] }}</b> Sedang Dipinjam</span>
+    </div>
+
     <form method="GET" action="{{ route('dashboard', 'cat') }}" class="catalog-filter-card">
-        <div class="catalog-search-field"><span><x-icon name="search"/></span><input name="q" value="{{ $catalogQuery }}" type="search" placeholder="Cari judul buku, pengarang, atau lokasi rak..." aria-label="Cari katalog"></div>
+        <div class="catalog-search-field"><span><x-icon name="search"/></span><input name="q" value="{{ $catalogQuery }}" type="search" placeholder="Cari judul, pengarang, penerbit, ISBN, atau rak..." aria-label="Cari katalog"></div>
         <select name="category" aria-label="Filter kategori">
             <option value="">Semua Kategori</option>
             @foreach($catalogCategories as $category)
@@ -59,13 +66,27 @@
     <div class="catalog-section-head"><div><span class="catalog-eyebrow">KOLEKSI TERSEDIA</span><h2>Semua Buku Pilihan</h2></div><span class="catalog-count">{{ count($catalogBooks) }} koleksi ditemukan</span></div>
     <div class="catalog-book-grid">
         @forelse($catalogBooks as $b)
-            <article class="catalog-book-card">
-<a class="catalog-book-cover" href="{{ route('elib.read', $b['id']) }}" style="display:block;background-image:url('{{ asset($covers[$b['id']] ?? '') }}')"><span>{{ $b['c'] }}</span></a>
-                <div class="catalog-book-info"><span class="catalog-book-category">{{ strtoupper($b['c']) }}</span><h3><a href="{{ route('elib.read', $b['id']) }}" style="color:inherit;text-decoration:none">{{ $b['t'] }}</a></h3><p>{{ $b['a'] }}</p><small>Rak {{ $b['s'] }} <span>•</span> {{ $b['h'] }} halaman</small></div>
-                <div class="catalog-book-footer"><span class="catalog-available">● Tersedia</span><a href="{{ route('elib.read', $b['id']) }}">Lihat Buku <b><x-icon name="arrow-right"/></b></a></div>
-            </article>
+            @include('partials.catalog-book-card', ['b' => $b, 'lib' => $lib, 'covers' => $covers])
         @empty
             <div class="catalog-empty-state"><strong>Koleksi tidak ditemukan</strong><span>Coba gunakan kata kunci atau kategori lain.</span><a href="{{ route('dashboard', 'cat') }}">Tampilkan semua koleksi</a></div>
         @endforelse
     </div>
+
+    @if(!empty($popularBooks))
+        <div class="catalog-section-head" style="margin-top:32px"><div><span class="catalog-eyebrow">PALING BANYAK DIPINJAM</span><h2>Buku Populer</h2></div><span class="catalog-count">Berdasarkan data sirkulasi</span></div>
+        <div class="catalog-book-grid">
+            @foreach($popularBooks as $b)
+                @include('partials.catalog-book-card', ['b' => $b, 'lib' => $lib, 'covers' => $covers])
+            @endforeach
+        </div>
+    @endif
+
+    @if(!empty($recommendedBooks))
+        <div class="catalog-section-head" style="margin-top:32px"><div><span class="catalog-eyebrow">PILIHAN UNTUK ANDA</span><h2>Rekomendasi Buku</h2></div><span class="catalog-count">Sesuai minat baca Anda</span></div>
+        <div class="catalog-book-grid">
+            @foreach($recommendedBooks as $b)
+                @include('partials.catalog-book-card', ['b' => $b, 'lib' => $lib, 'covers' => $covers])
+            @endforeach
+        </div>
+    @endif
 </div>
