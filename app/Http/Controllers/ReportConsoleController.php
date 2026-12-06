@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\Library;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Aksi konsol laporan: konfigurasi kop & tanda tangan, penjadwalan laporan
@@ -106,6 +107,91 @@ class ReportConsoleController extends Controller
         $library->save();
 
         return $this->back()->with('toast', 'Laporan kustom berhasil dibuat dan siap dicetak.');
+    }
+
+    /**
+     * Unduh rekapitulasi sirkulasi sebagai CSV (dibuka Excel).
+     *
+     * Dibuat dari data Library yang sedang aktif di session, sehingga angka yang
+     * diunduh sama dengan yang tampil di dashboard — bukan contoh statis.
+     */
+    public function exportCirculationCsv(): StreamedResponse
+    {
+        $library = Library::load();
+        $today = \Carbon\Carbon::today();
+
+        $rows = [];
+        $rows[] = ['Rekapitulasi Sirkulasi & Tren Koleksi'];
+        $rows[] = ['Dibuat', $today->translatedFormat('d F Y')];
+        $rows[] = ['Oleh', session('user')['n'] ?? 'Admin'];
+        $rows[] = [];
+
+        // --- Ringkasan koleksi ---
+        $totalBooks = count($library->books);
+        $activeLoans = count($library->loans);
+        $available = $totalBooks - $activeLoans;
+        $rows[] = ['RINGKASAN KOLEKSI'];
+        $rows[] = ['Judul terdaftar', $totalBooks];
+        $rows[] = ['Sedang dipinjam', $activeLoans];
+        $rows[] = ['Tersedia di rak', $available];
+        $rows[] = ['Ketersediaan', $totalBooks > 0 ? round($available / $totalBooks * 100, 1).'%' : '0%'];
+        $rows[] = ['Reservasi aktif', count($library->resv)];
+        $rows[] = ['Anggota terdaftar', count($library->users)];
+        $rows[] = [];
+
+        // --- Peminjaman aktif ---
+        $rows[] = ['PEMINJAMAN AKTIF'];
+        $rows[] = ['Buku', 'Peminjam', 'Jatuh Tempo', 'Keterlambatan (hari)', 'Denda (Rp)'];
+        foreach ($library->loans as $loan) {
+            $book = $library->book($loan['b']);
+            if (! $book) {
+                continue;
+            }
+            $due = \Carbon\Carbon::parse($loan['d']);
+            // Samakan dengan Library::fine(): selisih hari dari jatuh tempo ke hari ini.
+            $lateDays = max(0, intdiv($today->copy()->startOfDay()->timestamp - $due->startOfDay()->timestamp, 86400));
+            $rows[] = [
+                $book['t'],
+                $loan['w'],
+                $due->translatedFormat('d M Y'),
+                $lateDays,
+                $library->fine($loan),
+            ];
+        }
+        $rows[] = [];
+
+        // --- Buku terpopuler ---
+        $rows[] = ['BUKU TERPOPULER (berdasarkan jumlah halaman)'];
+        $rows[] = ['Peringkat', 'Judul', 'Pengarang', 'Kategori', 'Halaman'];
+        $byPages = $library->books;
+        usort($byPages, fn (array $a, array $b): int => ($b['h'] ?? 0) <=> ($a['h'] ?? 0));
+        foreach (array_slice($byPages, 0, 10) as $i => $book) {
+            $rows[] = [$i + 1, $book['t'], $book['a'], $book['c'], $book['h'] ?? 0];
+        }
+
+        $csv = '';
+        foreach ($rows as $row) {
+            $csv .= $this->csvLine($row);
+        }
+
+        return response()->streamDownload(
+            fn () => print "\xEF\xBB\xBF".$csv, // BOM agar Excel membaca UTF-8 dengan benar
+            'rekapitulasi-sirkulasi-inovexa-'.$today->format('Ymd').'.csv',
+            ['Content-Type' => 'text/csv; charset=UTF-8']
+        );
+    }
+
+    /** Bangun satu baris CSV dengan quoting aman. @param array<int, string|int|float> $cells */
+    private function csvLine(array $cells): string
+    {
+        return implode(',', array_map(function ($cell): string {
+            $value = (string) $cell;
+            if (preg_match('/[",\n\r]/', $value)) {
+                return '"'.str_replace('"', '""', $value).'"';
+            }
+
+            return $value;
+        }, $cells))."\n";
     }
 
     private function back(): RedirectResponse
