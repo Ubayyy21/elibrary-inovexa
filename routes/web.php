@@ -58,9 +58,38 @@ Route::middleware(EnsureRole::class.':admin,super')->group(function () {
     Route::delete('/laporan/jadwal/{index}', [ReportConsoleController::class, 'destroySchedule'])->whereNumber('index')->name('reports.schedule.destroy');
     Route::post('/laporan/kustom', [ReportConsoleController::class, 'storeCustom'])->name('reports.custom.store');
 
+    Route::get('/laporan/sirkulasi/unduh', [ReportConsoleController::class, 'exportCirculationCsv'])->name('reports.circulation.export');
+
     Route::post('/sirkulasi', [DashboardController::class, 'lend'])->name('lend');
     Route::post('/sirkulasi/{id}/kembali', [DashboardController::class, 'giveBack'])->whereNumber('id')->name('return');
+    Route::post('/sirkulasi/kiosk', [DashboardController::class, 'kiosk'])->name('circ.kiosk');
+    Route::post('/sirkulasi/perpanjang', [DashboardController::class, 'extendLoan'])->name('circ.extend');
+    Route::post('/sirkulasi/drop-box', [DashboardController::class, 'dropBox'])->name('circ.dropbox');
+    Route::post('/sirkulasi/drop-box/verifikasi', [DashboardController::class, 'verifyDropBox'])->name('circ.dropbox.verify');
+    Route::post('/sirkulasi/drop-box/verifikasi-semua', [DashboardController::class, 'verifyDropBoxAll'])->name('circ.dropbox.verify-all');
+    Route::post('/sirkulasi/denda/verifikasi', [DashboardController::class, 'verifyFine'])->name('fines.verify');
+    Route::post('/reservasi/lokasi', [DashboardController::class, 'updateReservationLocation'])->name('reservations.location');
+    Route::post('/reservasi', [DashboardController::class, 'storeReservation'])->name('reservations.store');
+    Route::post('/reservasi/loker', [DashboardController::class, 'assignLocker'])->name('reservations.locker');
+    Route::post('/reservasi/siap', [DashboardController::class, 'markReservationReady'])->name('reservations.ready');
+    Route::post('/reservasi/serahkan', [DashboardController::class, 'handOverReservation'])->name('reservations.handover');
+    Route::post('/reservasi/batalkan', [DashboardController::class, 'cancelReservationAdmin'])->name('reservations.cancel-admin');
+    Route::post('/reservasi/pengingat', [DashboardController::class, 'remindReservation'])->name('reservations.remind');
+    Route::get('/reservasi/cetak-daftar-ambil', [DashboardController::class, 'printReservationPicks'])->name('reservations.picks.print');
+    Route::post('/anggota', [DashboardController::class, 'storeMember'])->name('members.store');
+    Route::post('/anggota/verifikasi', [DashboardController::class, 'verifyMember'])->name('members.verify');
+    Route::post('/anggota/perpanjang', [DashboardController::class, 'extendMember'])->name('members.extend');
+    Route::get('/anggota/unduh', [DashboardController::class, 'exportMembersCsv'])->name('members.export');
+    Route::get('/anggota/cetak-kartu', [DashboardController::class, 'printMemberCards'])->name('members.cards.print');
     Route::post('/stok', [DashboardController::class, 'addBook'])->name('stock.add');
+    Route::post('/stok/{book}/eksemplar', [DashboardController::class, 'updateCopies'])->whereNumber('book')->name('stock.copies');
+    Route::get('/stok/unduh', [DashboardController::class, 'exportCollectionCsv'])->name('stock.export');
+    Route::get('/stok/cetak-label', [DashboardController::class, 'printCollectionLabels'])->name('stock.labels.print');
+    Route::get('/katalog/impor/template', [DashboardController::class, 'downloadBookTemplate'])->name('books.import.template');
+    Route::post('/katalog/impor/pratinjau', [DashboardController::class, 'previewBookImport'])->name('books.import.preview');
+    Route::post('/katalog/impor/simpan', [DashboardController::class, 'storeBookImport'])->name('books.import.store');
+    Route::post('/katalog/impor/batal', [DashboardController::class, 'cancelBookImport'])->name('books.import.cancel');
+    Route::get('/katalog/impor/laporan-galat', [DashboardController::class, 'downloadBookImportErrors'])->name('books.import.errors');
 });
 
 // Super Admin
