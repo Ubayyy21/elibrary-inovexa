@@ -606,10 +606,10 @@
         <div class="admin-hero-top" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
             <span style="font-size:9.5px;font-weight:700;color:#a9cbb7;letter-spacing:.08em;background:rgba(255,255,255,.12);padding:3px 10px;border-radius:99px">LOKET SIRKULASI TERPADU &bull; LANTAI 1</span>
             <div class="admin-hero-actions" style="display:flex;gap:8px">
-                <button class="btn" style="background:#ea580c;color:#fff;font-size:11px;padding:6px 14px" onclick="toast('Form transaksi baru')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Transaksi Baru</button>
-                <button class="btn ghost" style="background:rgba(255,255,255,.15);color:#fff;border:0;font-size:11px;padding:6px 14px" onclick="toast('Edit data sirkulasi')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg> Edit Data Sirkulasi</button>
-                <button class="btn ghost" style="background:rgba(255,255,255,.15);color:#fff;border:0;font-size:11px;padding:6px 14px" onclick="toast('Pengembalian cepat')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h13M11 6l6 6-6 6M20 5v14"/></svg> Pengembalian Cepat</button>
-                <button class="btn ghost" style="background:rgba(255,255,255,.15);color:#fff;border:0;font-size:11px;padding:6px 14px" onclick="window.location='{{ route('dashboard', 'mem') }}'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m5-11v6m-3-3h6"/></svg> Tambah Anggota</button>
+                <button class="btn" style="background:#ea580c;color:#fff;font-size:11px;padding:6px 14px" onclick="openModal('trx-modal')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Transaksi Baru</button>
+                <button class="btn ghost" style="background:rgba(255,255,255,.15);color:#fff;border:0;font-size:11px;padding:6px 14px" onclick="window.location='{{ route('dashboard', 'circ_return') }}'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg> Edit Data Sirkulasi</button>
+                <button class="btn ghost" style="background:rgba(255,255,255,.15);color:#fff;border:0;font-size:11px;padding:6px 14px" onclick="openModal('ret-modal')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h13M11 6l6 6-6 6M20 5v14"/></svg> Pengembalian Cepat</button>
+                <button class="btn ghost" style="background:rgba(255,255,255,.15);color:#fff;border:0;font-size:11px;padding:6px 14px" onclick="window.location='{{ route('dashboard', 'circ') }}'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m5-11v6m-3-3h6"/></svg> Tambah Anggota</button>
             </div>
         </div>
         <h2 class="admin-hero-greeting" style="font-size:26px;margin:0 0 6px;font-weight:800;letter-spacing:-.02em;text-align:center">Halo, Petugas {{ $u['n'] }}!</h2>
@@ -618,44 +618,91 @@
         </p>
     </div>
 
-    {{-- 4 Stat Cards Admin --}}
+    {{-- 4 Stat Cards Admin — angka nyata dari Library; sebelumnya hardcoded dan
+         bertentangan dengan tabel Antrean di bawahnya. --}}
+    @php
+        $summary = $lib->circSummary();
+        $locker = $lib->lockerStatus();
+        $perluPerhatian = $summary['late'] + $summary['dueSoon'];
+        $potensiDenda = $summary['fineTotal'] + $summary['dropFines'];
+
+        // Denda terverifikasi: baris 'denda' pada circRows hanya berisi pinjaman
+        // yang sudah selesai dan dendanya ditandai lunas.
+        $dendaTerkumpul = 0;
+        $dendaJumlah = 0;
+        $dendaPerMetode = [];
+        foreach ($lib->circRows() as $rr) {
+            if ($rr['kind'] !== 'denda' || ! $rr['paid']) {
+                continue;
+            }
+            $metode = $rr['method'] !== '' ? $rr['method'] : 'Tunai';
+            $dendaTerkumpul += $rr['fine'];
+            $dendaJumlah++;
+            $dendaPerMetode[$metode] = ($dendaPerMetode[$metode] ?? 0) + $rr['fine'];
+        }
+        $rincianMetode = [];
+        foreach ($dendaPerMetode as $m => $nilai) {
+            $rincianMetode[] = $m.' '.$lib->rp($nilai);
+        }
+    @endphp
     <div class="g4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
         <div class="card" style="background:#fff;padding:16px;border:1px solid var(--ln);position:relative">
             <div style="font-size:9.5px;color:var(--m);font-weight:700;letter-spacing:.05em;margin-bottom:6px">TARGET SIRKULASI HARI INI</div>
-            <div style="font-size:22px;font-weight:800;color:var(--t)">142</div>
+            <div style="font-size:22px;font-weight:800;color:var(--t)">{{ $summary['activeLoans'] }}</div>
             <div style="font-size:11px;color:var(--m)">Buku Peminjaman Aktif</div>
-            <div style="font-size:10px;color:var(--ok);margin-top:4px"><x-icon name="trending-up"/> +14 transaksi dari sesi pagi</div>
+            <div style="font-size:10px;color:var(--ok);margin-top:4px"><x-icon name="trending-up"/> {{ $summary['copiesOut'] }} eksemplar keluar &bull; {{ $summary['borrowers'] }} peminjam</div>
             <span class="admin-stat-icon" style="position:absolute;top:14px;right:14px;color:#17643d;background:#e8f4ed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 15l4-4 3 2 5-6"/><path d="M16 7h4v4"/></svg></span>
         </div>
 
         <div class="card" style="background:#fff;padding:16px;border:1px solid var(--ln);position:relative">
             <div style="font-size:9.5px;color:var(--m);font-weight:700;letter-spacing:.05em;margin-bottom:6px">PERLU PERINGATAN</div>
-            <div style="font-size:22px;font-weight:800;color:var(--o)">18</div>
-            <div style="font-size:11px;color:var(--m)">Buku Jatuh Tempo</div>
-            <div style="font-size:10px;color:#dc2626;margin-top:4px">Potensi Denda: Rp 180.000</div>
+            <div style="font-size:22px;font-weight:800;color:var(--o)">{{ $perluPerhatian }}</div>
+            <div style="font-size:11px;color:var(--m)">Jatuh Tempo / Terlambat</div>
+            <div style="font-size:10px;color:{{ $potensiDenda > 0 ? '#dc2626' : 'var(--m)' }};margin-top:4px">
+                @if($potensiDenda > 0)
+                    Potensi Denda: {{ $lib->rp($potensiDenda) }}@if($summary['late'] > 0) &bull; {{ $summary['late'] }} terlambat @endif
+                @else
+                    Tidak ada denda berjalan
+                @endif
+            </div>
             <span class="admin-stat-icon" style="position:absolute;top:14px;right:14px;color:#c65d0c;background:#fff1e7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></span>
         </div>
 
         <div class="card" style="background:#fff;padding:16px;border:1px solid var(--ln);position:relative">
             <div style="font-size:9.5px;color:var(--m);font-weight:700;letter-spacing:.05em;margin-bottom:6px">LOKER SIRKULASI</div>
-            <div style="font-size:22px;font-weight:800;color:var(--t)">7</div>
-            <div style="font-size:11px;color:var(--m)">Antrean Siap Diambil</div>
-            <div style="font-size:10px;color:var(--m);margin-top:4px">Tersedia batas 2x24 jam</div>
+            <div style="font-size:22px;font-weight:800;color:var(--t)">{{ $locker['occupied'] }}</div>
+            <div style="font-size:11px;color:var(--m)">Reservasi di Smart Locker</div>
+            <div style="font-size:10px;color:var(--m);margin-top:4px">{{ $locker['free'] }} dari {{ $locker['units'] }} unit masih kosong</div>
             <span class="admin-stat-icon" style="position:absolute;top:14px;right:14px;color:#475569;background:#f1f5f9"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z"/><path d="m3 7 9 4 9-4M12 11v10M8 5l9 4"/></svg></span>
         </div>
 
         <div class="card" style="background:#fff;padding:16px;border:1px solid var(--ln);position:relative">
             <div style="font-size:9.5px;color:var(--m);font-weight:700;letter-spacing:.05em;margin-bottom:6px">KASIR SIRKULASI</div>
-            <div style="font-size:20px;font-weight:800;color:var(--ok)">Rp 345.000</div>
-            <div style="font-size:11px;color:var(--m)">Denda Terkumpul Hari Ini</div>
-            <div style="font-size:10px;color:var(--m);margin-top:4px">12 Transaksi &bull; 8 QRIS / 4 Tunai</div>
+            <div style="font-size:20px;font-weight:800;color:var(--ok)">{{ $lib->rp($dendaTerkumpul) }}</div>
+            <div style="font-size:11px;color:var(--m)">Denda Terverifikasi</div>
+            <div style="font-size:10px;color:var(--m);margin-top:4px">
+                @if($dendaJumlah > 0)
+                    {{ $dendaJumlah }} transaksi &bull; {{ implode(' / ', $rincianMetode) }}
+                @else
+                    Belum ada denda yang diverifikasi
+                @endif
+            </div>
             <span class="admin-stat-icon" style="position:absolute;top:14px;right:14px;color:#087443;background:#e8f4ed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 9h.01M17 15h.01"/></svg></span>
         </div>
+    </div>
     </div>
 
     {{-- Grid 2 Kolom: Antrean Sirkulasi & Antrean Reservasi Buku --}}
     <div style="display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start;margin-bottom:20px">
         {{-- Kolom Kiri: Antrean Sirkulasi & Pengembalian Cepat --}}
+        @php
+            // Ambil hanya pinjaman (bukan drop box / baris denda) lalu urutkan
+            // yang paling mendesak: terlambat dulu, baru jatuh tempo terdekat.
+            $quickRows = array_values(array_filter($lib->circRows(), fn ($r) => $r['kind'] === 'pinjam'));
+            usort($quickRows, fn ($a, $b) => ($a['daysLeft'] <=> $b['daysLeft']) ?: strcmp($a['due'], $b['due']));
+            $quickRows = array_slice($quickRows, 0, 5);
+            $activeTotal = $lib->circSummary()['activeLoans'];
+        @endphp
         <div class="card" style="background:#fff;padding:20px;border:1px solid var(--ln)">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
                 <div>
@@ -663,99 +710,123 @@
                     <small style="color:var(--m);font-size:11.5px">Proses check-in, check-out, perpanjangan, serta verifikasi denda buku.</small>
                 </div>
                 <div style="display:flex;gap:4px">
-                    <span class="pill" style="background:#153223;color:#fff;font-size:11px">Semua</span>
-                    <span class="pill" style="background:#f3f4f6;color:var(--t);font-size:11px">Terlambat</span>
+                    <button type="button" id="qtab-semua" class="pill" onclick="quickTab('')" style="background:#153223;color:#fff;font-size:11px;border:none;cursor:pointer">Semua</button>
+                    <button type="button" id="qtab-terlambat" class="pill" onclick="quickTab('late')" style="background:#f3f4f6;color:var(--t);font-size:11px;border:none;cursor:pointer">Terlambat</button>
                 </div>
             </div>
 
-            <div style="display:flex;gap:10px;margin-bottom:14px">
-                <input class="in" placeholder="Scan Barcode/Eksemplar atau Masukkan NIM Anggota..." style="flex:1;height:38px;font-size:12px">
-                <button class="btn" style="background:#153223;white-space:nowrap;font-size:12px">Proses Cepat</button>
-            </div>
+            <form method="GET" action="{{ route('dashboard', 'circ_return') }}" style="display:flex;gap:10px;margin-bottom:14px">
+                <input class="in" name="q" id="quick-search" autocomplete="off" placeholder="Scan Barcode/Eksemplar atau Masukkan NIM Anggota..." style="flex:1;height:38px;font-size:12px">
+                <button type="submit" class="btn" style="background:#153223;white-space:nowrap;font-size:12px">Proses Cepat</button>
+            </form>
 
             <div class="tw">
                 <table>
-                    <tr>
-                        <th style="font-size:10.5px;color:var(--m)">TRANSAKSI</th>
-                        <th style="font-size:10.5px;color:var(--m)">ANGGOTA &amp; NIM</th>
-                        <th style="font-size:10.5px;color:var(--m)">BUKU &amp; EKSEMPLAR</th>
-                        <th style="font-size:10.5px;color:var(--m)">JATUH TEMPO</th>
-                        <th style="font-size:10.5px;color:var(--m)">STATUS</th>
-                        <th style="font-size:10.5px;color:var(--m)"></th>
-                    </tr>
-                    <tr>
-                        <td style="font-size:11.5px"><b>TRX-2026-9812</b></td>
-                        <td style="font-size:11.5px"><b>Adinda Zahwa Aprilia</b><br><small style="color:var(--m)">24670095</small></td>
-                        <td style="font-size:11.5px"><b>Sapiens: Riwayat Singkat</b><br><small style="color:var(--m)">BUK-300-1 (Rak 503)</small></td>
-                        <td style="font-size:11.5px">26 Okt 2026<br><small style="color:var(--ok)">Sisa 5 Hari Lagi</small></td>
-                        <td><span class="pill" style="background:#dcebe2;color:var(--ok)">Aktif (5 Hari Lagi)</span></td>
-                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px"><x-icon name="pencil"/></button></td>
-                    </tr>
-                    <tr>
-                        <td style="font-size:11.5px"><b>TRX-2026-9803</b></td>
-                        <td style="font-size:11.5px"><b>Muhammad Okta Ramadhani</b><br><small style="color:var(--m)">24670016</small></td>
-                        <td style="font-size:11.5px"><b>Metodologi Kualitatif</b><br><small style="color:var(--m)">BUK-412-8 (Rak 401)</small></td>
-                        <td style="font-size:11.5px"><span style="color:#dc2626">19 Okt 2026</span><br><small style="color:#dc2626">Telat 1 Hari</small></td>
-                        <td><span class="pill" style="background:#fef3e7;color:#dc2626">Denda Rp 2.000</span></td>
-                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px"><x-icon name="pencil"/> Edit</button></td>
-                    </tr>
-                    <tr>
-                        <td style="font-size:11.5px"><b>TRX-2026-9844</b></td>
-                        <td style="font-size:11.5px"><b>Muhammad Dzaky Zidane</b><br><small style="color:var(--m)">24670090</small></td>
-                        <td style="font-size:11.5px"><b>Atomic Habits</b><br><small style="color:var(--m)">BUK-184-2 (Rak 158)</small></td>
-                        <td style="font-size:11.5px">28 Okt 2026<br><small style="color:var(--ok)">Sisa 7 Hari Lagi</small></td>
-                        <td><span class="pill" style="background:#dcebe2;color:var(--ok)">Aktif (7 Hari Lagi)</span></td>
-                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px"><x-icon name="pencil"/></button></td>
-                    </tr>
-                    <tr>
-                        <td style="font-size:11.5px"><b>TRX-2026-9958</b></td>
-                        <td style="font-size:11.5px"><b>Eka Bayu Prasetio</b><br><small style="color:var(--m)">24670092</small></td>
-                        <td style="font-size:11.5px"><b>Algoritma &amp; Struktur Data</b><br><small style="color:var(--m)">BUK-004-9 (Rak 005)</small></td>
-                        <td style="font-size:11.5px"><span style="color:#dc2626">24 Okt 2026</span><br><small style="color:#dc2626">Hari Terakhir</small></td>
-                        <td><span class="pill" style="background:#fef3e7;color:#b45309">Hari Terakhir</span></td>
-                        <td><button class="btn ghost" style="padding:4px 8px;font-size:11px"><x-icon name="pencil"/></button></td>
-                    </tr>
+                    <thead>
+                        <tr>
+                            <th style="font-size:10.5px;color:var(--m)">TRANSAKSI</th>
+                            <th style="font-size:10.5px;color:var(--m)">ANGGOTA &amp; NIM</th>
+                            <th style="font-size:10.5px;color:var(--m)">BUKU &amp; EKSEMPLAR</th>
+                            <th style="font-size:10.5px;color:var(--m)">JATUH TEMPO</th>
+                            <th style="font-size:10.5px;color:var(--m)">STATUS</th>
+                            <th style="font-size:10.5px;color:var(--m)"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="quick-body">
+                        @forelse($quickRows as $row)
+                            @php
+                                $qb = $row['book'];
+                                $days = (int) $row['daysLeft'];
+                            @endphp
+                            <tr class="quick-row" data-late="{{ $row['late'] ? '1' : '0' }}" data-search="{{ mb_strtolower($row['no'].' '.$row['who'].' '.$lib->memberCodeFor($row['who']).' '.$lib->copyCode($qb['id']).' '.$qb['t'].' '.$qb['a']) }}">
+                                <td style="font-size:11.5px"><b>{{ $row['no'] }}</b></td>
+                                <td style="font-size:11.5px"><b>{{ $row['who'] }}</b><br><small style="color:var(--m)">{{ $lib->memberCodeFor($row['who']) }}</small></td>
+                                <td style="font-size:11.5px"><b>{{ \Illuminate\Support\Str::limit($qb['t'], 30) }}</b><br><small style="color:var(--m)">{{ $lib->copyCode($qb['id']) }} &bull; {{ $qb['s'] }}</small></td>
+                                <td style="font-size:11.5px">
+                                    @if($row['late'])
+                                        <span style="color:#dc2626">{{ \Carbon\Carbon::parse($row['due'])->translatedFormat('d M Y') }}</span><br>
+                                        <small style="color:#dc2626">Telat {{ abs($days) }} Hari</small>
+                                    @else
+                                        {{ \Carbon\Carbon::parse($row['due'])->translatedFormat('d M Y') }}<br>
+                                        <small style="color:{{ $days <= 3 ? '#b45309' : 'var(--ok)' }}">{{ $days === 0 ? 'Jatuh tempo hari ini' : 'Sisa '.$days.' Hari Lagi' }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($row['late'])
+                                        <span class="pill" style="background:#fef3e7;color:#dc2626">Denda {{ $lib->rp($row['fine']) }}</span>
+                                    @elseif($days === 0)
+                                        <span class="pill" style="background:#fef3e7;color:#b45309">Hari Terakhir</span>
+                                    @else
+                                        <span class="pill" style="background:#dcebe2;color:var(--ok)">Aktif ({{ $days }} Hari Lagi)</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <a href="{{ route('dashboard', 'circ_return') }}?kiosk=1&action=return&w={{ urlencode($row['who']) }}&b={{ $qb['id'] }}"
+                                       class="btn ghost" title="Kembalikan {{ $qb['t'] }} untuk {{ $row['who'] }}"
+                                       style="padding:4px 8px;font-size:11px;text-decoration:none;display:inline-flex;align-items:center;gap:4px"><x-icon name="package"/></a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" style="padding:16px;text-align:center;color:var(--m);font-size:11.5px">Tidak ada peminjaman aktif.</td></tr>
+                        @endforelse
+                        <tr id="quick-empty" style="display:none"><td colspan="6" style="padding:16px;text-align:center;color:var(--m);font-size:11.5px">Tidak ada transaksi yang cocok.</td></tr>
+                    </tbody>
                 </table>
             </div>
             <div style="margin-top:12px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center">
-                <span style="color:var(--m)">Menampilkan 4 dari 142 transaksi aktif</span>
-                <a href="#" onclick="toast('Melihat seluruh transaksi');return false" style="color:var(--o);font-weight:600">Buka Sirkulasi Transaksi Lengkap <x-icon name="chevron-right"/></a>
+                <span style="color:var(--m)">Menampilkan <b id="quick-count">{{ count($quickRows) }}</b> dari {{ $activeTotal }} transaksi aktif</span>
+                <a href="{{ route('dashboard', 'circ_return') }}" style="color:var(--o);font-weight:600">Buka Sirkulasi Transaksi Lengkap <x-icon name="chevron-right"/></a>
             </div>
         </div>
 
         {{-- Kolom Kanan: Antrean Reservasi Buku & Validasi Denda Kasir --}}
+        @php
+            $readyResv = $lib->readyReservations();
+            $fineRows = $lib->outstandingFines();
+            $unpaidFines = array_values(array_filter($fineRows, fn ($f) => ! $f['paid']));
+        @endphp
         <div style="display:flex;flex-direction:column;gap:20px">
             <div class="card" style="background:#fff;padding:20px;border:1px solid var(--ln)">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
                     <h3 style="margin:0;font-size:15px;font-weight:700">Antrean Reservasi Buku</h3>
-                    <span class="pill" style="background:#fef3e7;color:#b45309">3</span>
+                    <span class="pill" style="background:#fef3e7;color:#b45309">{{ count($readyResv) }}</span>
                 </div>
                 <small style="color:var(--m);display:block;margin-bottom:12px;font-size:11.5px">Kelola penyiapan &amp; serah terima fisik</small>
 
                 <div style="display:flex;flex-direction:column;gap:10px">
-                    <div style="background:#fcfbf9;border:1px solid var(--ln);border-radius:10px;padding:12px">
-                        <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:4px">
-                            <span class="pill" style="background:#dcebe2;color:var(--ok);font-size:9.5px">Siap di Meja Sirkulasi</span>
-                            <span style="font-size:10px;color:var(--m)">RES-2826-0012</span>
+                    @forelse($readyResv as $r)
+                        @php
+                            $rBook = $lib->book($r['b']);
+                            $rLoc = $lib->reservationLocation($r['b'], $r['w']);
+                            $rId = 'loc-'.$r['b'].'-'.md5($r['w']);
+                        @endphp
+                        <div style="background:#fcfbf9;border:1px solid var(--ln);border-radius:10px;padding:12px">
+                            <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:4px">
+                                <span class="pill" style="background:#dcebe2;color:var(--ok);font-size:9.5px">Siap di Meja Sirkulasi</span>
+                                <span style="font-size:10px;color:var(--m)">RES-{{ str_pad((string) $r['b'], 4, '0', STR_PAD_LEFT) }}</span>
+                            </div>
+                            <b style="font-size:13px">{{ $rBook['t'] ?? 'Buku' }}</b><br>
+                            <small style="color:var(--m)">Pemohon: {{ $r['w'] }}<br>Loker Pengambilan: <b>{{ $rLoc !== '' ? $rLoc : 'belum ditetapkan' }}</b></small>
+                            <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:6px">
+                                <button class="btn ghost" type="button" style="font-size:11px;padding:5px 10px" onclick="document.getElementById('{{ $rId }}').style.display='flex'">{{ $rLoc === '' ? 'Tetapkan Lokasi' : 'Ubah Lokasi' }}</button>
+                                <form method="POST" action="{{ route('lend') }}" style="margin:0">
+                                    @csrf
+                                    <input type="hidden" name="w" value="{{ $r['w'] }}">
+                                    <input type="hidden" name="b" value="{{ $r['b'] }}">
+                                    <button class="btn" type="submit" style="font-size:11px;padding:5px 12px;background:#153223" onclick="return confirm('Serahkan buku ini ke {{ $r['w'] }} dan catat sebagai peminjaman?')">Serahkan</button>
+                                </form>
+                            </div>
+                            <form id="{{ $rId }}" method="POST" action="{{ route('reservations.location') }}" style="display:none;gap:6px;margin-top:8px">
+                                @csrf
+                                <input type="hidden" name="b" value="{{ $r['b'] }}">
+                                <input type="hidden" name="w" value="{{ $r['w'] }}">
+                                <input class="modal-input" type="text" name="location" placeholder="mis. A-04 / Rak 004.2" required style="flex:1;font-size:11px;padding:5px 9px">
+                                <button class="btn" type="submit" style="font-size:11px;padding:5px 10px;background:#153223">Simpan</button>
+                            </form>
                         </div>
-                        <b style="font-size:13px">Metodologi Penelitian Kualitatif</b><br>
-                        <small style="color:var(--m)">Pemohon: Eka Bayu (NIM: 24670092)<br>Loker Pengambilan: <b>A-04</b></small>
-                        <div style="margin-top:10px;text-align:right">
-                            <button class="btn" style="font-size:11px;padding:5px 12px;background:#153223" onclick="toast('Serah terima dikonfirmasi')">Serahkan</button>
-                        </div>
-                    </div>
-
-                    <div style="background:#fcfbf9;border:1px solid var(--ln);border-radius:10px;padding:12px">
-                        <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:4px">
-                            <span class="pill" style="background:#fef3e7;color:#b45309;font-size:9.5px">Dalam Pencarian Rak</span>
-                            <span style="font-size:10px;color:var(--m)">RES-2826-08928</span>
-                        </div>
-                        <b style="font-size:13px">Pengantar Kecerdasan Buatan</b><br>
-                        <small style="color:var(--m)">Pemohon: Frendy Wahyu (NIM: 24670091)<br>Lokasi: <b>Rak 004.2 / Lantai 2</b></small>
-                        <div style="margin-top:10px;text-align:right">
-                            <button class="btn ghost" style="font-size:11px;padding:5px 10px" onclick="toast('Lokasi rak diperbarui')">Ubah Lokasi</button>
-                        </div>
-                    </div>
+                    @empty
+                        <p style="color:var(--m);font-size:12px;background:#fcfbf9;border:1px solid var(--ln);border-radius:10px;padding:14px;margin:0">Tidak ada reservasi menunggu pengambilan.</p>
+                    @endforelse
                 </div>
             </div>
 
@@ -763,25 +834,42 @@
             <div class="card" style="background:#fff;padding:20px;border:1px solid var(--ln)">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
                     <h3 style="margin:0.5px 0 0;font-size:14px;font-weight:700">Validasi Denda Kasir</h3>
-                    <span class="pill" style="background:#fef3e7;color:#b45309">2 Antrean</span>
+                    <span class="pill" style="background:#fef3e7;color:#b45309">{{ count($unpaidFines) }} Antrean</span>
                 </div>
-                <small style="color:var(--m);display:block;margin-bottom:10px;font-size:11px">Struk pembayaran menunggu konfirmasi</small>
+                <small style="color:var(--m);display:block;margin-bottom:10px;font-size:11px">Denda keterlambatan menunggu konfirmasi pembayaran</small>
 
                 <div style="display:flex;flex-direction:column;gap:8px">
-                    <div style="background:#f8fafc;padding:10px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px">
-                        <div>
-                            <b>Rp 4.000 &bull; Terlambat 2 Hari</b><br>
-                            <small style="color:var(--m)">Rian Pratama &bull; QRIS Otomatis</small>
+                    @forelse($fineRows as $f)
+                        @php
+                            $lateDays = max(0, intdiv(\Carbon\Carbon::today()->timestamp - \Carbon\Carbon::parse($f['loan']['d'])->startOfDay()->timestamp, 86400));
+                        @endphp
+                        <div style="background:#f8fafc;padding:10px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;{{ $f['paid'] ? 'opacity:.6' : '' }}">
+                            <div>
+                                <b>{{ $lib->rp($f['fine']) }} &bull; Terlambat {{ $lateDays }} Hari</b><br>
+                                <small style="color:var(--m)">{{ $f['loan']['w'] }} &bull; {{ $f['book']['t'] }}{{ $f['paid'] ? ' — Lunas ('.$f['method'].')' : '' }}</small>
+                            </div>
+                            @unless($f['paid'])
+                                <div style="display:flex;gap:5px">
+                                    <form method="POST" action="{{ route('fines.verify') }}" style="margin:0">
+                                        @csrf
+                                        <input type="hidden" name="b" value="{{ $f['loan']['b'] }}">
+                                        <input type="hidden" name="w" value="{{ $f['loan']['w'] }}">
+                                        <input type="hidden" name="method" value="QRIS">
+                                        <button class="btn" type="submit" style="font-size:10px;padding:4px 10px;background:#166534">Verifikasi</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('fines.verify') }}" style="margin:0">
+                                        @csrf
+                                        <input type="hidden" name="b" value="{{ $f['loan']['b'] }}">
+                                        <input type="hidden" name="w" value="{{ $f['loan']['w'] }}">
+                                        <input type="hidden" name="method" value="Tunai">
+                                        <button class="btn" type="submit" style="font-size:10px;padding:4px 10px;background:#111">Terima Tunai</button>
+                                    </form>
+                                </div>
+                            @endunless
                         </div>
-                        <button class="btn" style="font-size:10px;padding:4px 10px;background:#166534">Verifikasi</button>
-                    </div>
-                    <div style="background:#f8fafc;padding:10px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px">
-                        <div>
-                            <b>Rp 2.000 &bull; Terlambat 1 Hari</b><br>
-                            <small style="color:var(--m)">Cinta Dewi &bull; Tunai Loket</small>
-                        </div>
-                        <button class="btn" style="font-size:10px;padding:4px 10px;background:#111">Terima Tunai</button>
-                    </div>
+                    @empty
+                        <p style="color:var(--m);font-size:12px;background:#f8fafc;padding:14px;border-radius:8px;margin:0">Tidak ada denda keterlambatan saat ini.</p>
+                    @endforelse
                 </div>
             </div>
         </div>
@@ -796,7 +884,7 @@
             </div>
             <div style="display:flex;gap:8px">
                 <span class="pill" style="background:#f3f4f6;color:var(--t)">Bulan Ini (Okt 2026)</span>
-                <button class="btn" style="background:#153223;font-size:11px;padding:6px 12px"><x-icon name="download"/> Unduh Laporan PDF / Excel</button>
+                <a href="{{ route('reports.circulation.export') }}" class="btn" style="background:#153223;font-size:11px;padding:6px 12px;text-decoration:none;color:#fff"><x-icon name="download"/> Unduh Laporan Excel/CSV</a>
             </div>
         </div>
 
@@ -832,6 +920,83 @@
             </div>
         </div>
     </div>
+    </div>
+
+    {{-- Modal: Transaksi Peminjaman Baru --}}
+    <div class="modal" id="trx-modal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('trx-modal')">
+        <div class="modal-box">
+            <button class="modal-close" type="button" onclick="closeModal('trx-modal')"><x-icon name="x"/></button>
+            <div class="lbl">MEJA SIRKULASI • PEMINJAMAN</div>
+            <h2 style="margin:4px 0 6px">Transaksi Peminjaman Baru</h2>
+            <p style="color:var(--m);font-size:12px;line-height:1.5;margin:0 0 16px">Catat peminjaman buku fisik untuk anggota terdaftar. Jatuh tempo dihitung otomatis dari pengaturan masa pinjam ({{ $lib->cfg['dur'] ?? 7 }} hari).</p>
+            <form method="POST" action="{{ route('lend') }}">
+                @csrf
+                <div class="modal-field">
+                    <label>Anggota Peminjam <span style="color:#dc2626">*</span></label>
+                    <select class="modal-select" name="w" required>
+                        <option value="">— Pilih anggota —</option>
+                        @foreach($lib->users as $member)
+                            @if(($member['r'] ?? '') === 'Anggota' && ($member['on'] ?? true))
+                                <option value="{{ $member['n'] }}">{{ $member['n'] }} — {{ $member['i'] }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                </div>
+                <div class="modal-field" style="margin-top:12px">
+                    <label>Buku yang Dipinjam <span style="color:#dc2626">*</span></label>
+                    <select class="modal-select" name="b" required>
+                        <option value="">— Pilih buku tersedia —</option>
+                        @foreach($lib->books as $book)
+                            @unless($lib->out($book['id']))
+                                <option value="{{ $book['id'] }}">{{ $book['t'] }} — {{ $book['a'] }}</option>
+                            @endunless
+                        @endforeach
+                    </select>
+                </div>
+                <div class="super-modal-footer">
+                    <button class="btn ghost" type="button" onclick="closeModal('trx-modal')">Batal</button>
+                    <button class="btn" type="submit" style="background:#153223">Simpan Peminjaman</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Modal: Pengembalian Cepat --}}
+    <div class="modal" id="ret-modal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('ret-modal')">
+        <div class="modal-box">
+            <button class="modal-close" type="button" onclick="closeModal('ret-modal')"><x-icon name="x"/></button>
+            <div class="lbl">MEJA SIRKULASI • PENGEMBALIAN</div>
+            <h2 style="margin:4px 0 6px">Pengembalian Cepat</h2>
+            <p style="color:var(--m);font-size:12px;line-height:1.5;margin:0 0 16px">Pilih buku yang dikembalikan. Denda keterlambatan dihitung otomatis sesuai tarif berjalan.</p>
+            @php $activeLoans = array_values(array_filter($lib->loans, fn ($l) => $lib->book($l['b']))); @endphp
+            @if($activeLoans)
+                <form method="POST" action="{{ route('return', ['id' => '__ID__']) }}" onsubmit="this.action = this.action.replace('__ID__', this.b.value)">
+                    @csrf
+                    <div class="modal-field">
+                        <label>Buku Sedang Dipinjam <span style="color:#dc2626">*</span></label>
+                        <select class="modal-select" name="b" required onchange="this.form.action = '{{ route('return', ['id' => '__ID__']) }}'.replace('__ID__', this.value)">
+                            <option value="">— Pilih transaksi —</option>
+                            @foreach($activeLoans as $loan)
+                                @php
+                                    $bk = $lib->book($loan['b']);
+                                    $denda = $lib->fine($loan);
+                                @endphp
+                                <option value="{{ $loan['b'] }}">{{ $bk['t'] }} — {{ $loan['w'] }}{{ $denda > 0 ? ' (denda '.$lib->rp($denda).')' : '' }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="super-modal-footer">
+                        <button class="btn ghost" type="button" onclick="closeModal('ret-modal')">Batal</button>
+                        <button class="btn" type="submit" style="background:#153223">Proses Pengembalian</button>
+                    </div>
+                </form>
+            @else
+                <p style="color:var(--m);font-size:12.5px;background:#f8fafc;padding:14px;border-radius:8px;margin:0">Tidak ada peminjaman aktif saat ini.</p>
+                <div class="super-modal-footer">
+                    <button class="btn ghost" type="button" onclick="closeModal('ret-modal')">Tutup</button>
+                </div>
+            @endif
+        </div>
     </div>
 @else
     @php
@@ -1095,3 +1260,60 @@
         </div>
     </div>
 @endif
+
+{{-- Antrean Sirkulasi cepat (kartu dashboard): tab Terlambat + saring kotak cari.
+     Dijalankan pada DOMContentLoaded, BUKAN langsung: @yield('content') dirender
+     sebelum js/app.js, jadi toast()/openModal() belum ada saat blok ini
+     dieksekusi — lihat catatan yang sama di panels/circ_return.blade.php. --}}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const body = document.getElementById('quick-body');
+        if (!body) return;
+
+        const rows = () => [...document.querySelectorAll('.quick-row')];
+        const box = document.getElementById('quick-search');
+        const count = document.getElementById('quick-count');
+        const empty = document.getElementById('quick-empty');
+        let onlyLate = false;
+
+        window.quickTab = function (mode) {
+            onlyLate = mode === 'late';
+            const on = document.getElementById('qtab-semua');
+            const off = document.getElementById('qtab-terlambat');
+            const paint = (el, active) => {
+                if (!el) return;
+                el.style.background = active ? '#153223' : '#f3f4f6';
+                el.style.color = active ? '#fff' : 'var(--t)';
+            };
+            paint(on, !onlyLate);
+            paint(off, onlyLate);
+            window.quickFilter();
+        };
+
+        window.quickFilter = function () {
+            const q = (box ? box.value : '').trim().toLowerCase();
+            let shown = 0;
+            rows().forEach(r => {
+                const okLate = !onlyLate || r.dataset.late === '1';
+                const okQuery = q === '' || r.dataset.search.includes(q);
+                const show = okLate && okQuery;
+                r.style.display = show ? '' : 'none';
+                if (show) shown++;
+            });
+            if (count) count.textContent = shown;
+            if (empty) empty.style.display = shown ? 'none' : '';
+        };
+
+        if (box) {
+            box.addEventListener('input', window.quickFilter);
+            box.addEventListener('keydown', e => {
+                if (e.key === 'Escape') { box.value = ''; window.quickFilter(); }
+            });
+        }
+
+        // Datang dari hasil "Scan Barcode": ?q= langsung tersaring.
+        const seeded = new URLSearchParams(location.search).get('q');
+        if (seeded && box) box.value = seeded;
+        window.quickFilter();
+    });
+</script>
