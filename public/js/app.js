@@ -49,3 +49,13 @@ function closeModal(id) {
 }
 
 if (window.TOAST) toast(window.TOAST);
+
+// Mendarat dari "Scan Barcode" (?scan=1&q=...): konfirmasi kode yang terbaca,
+// supaya petugas tahu panel sudah tersaring oleh hasil pindai.
+// Flash session tetap menang bila ada.
+if (!window.TOAST) {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('scan') === '1' && p.get('q')) {
+    toast('Hasil scan: ' + p.get('q'), 'check');
+  }
+}

@@ -182,7 +182,7 @@
                     <span class="figma-dot-green"></span>
                     <small>Layanan Aktif: 08:00 - 16:30 WIB</small>
                 </div>
-                <button type="button" class="figma-bell-btn figma-bell-btn-light" title="Scan Barcode" onclick="toast('Pemindai barcode siap digunakan')" style="padding:0 14px !important;border-radius:99px !important;background:#000 !important;color:#fff !important;font-size:11px !important;font-weight:600 !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;height:34px !important;line-height:34px !important;border:none !important;cursor:pointer !important;white-space:nowrap !important">
+                <button type="button" class="figma-bell-btn figma-bell-btn-light" title="Scan Barcode" onclick="BarcodeScanner.open()" style="padding:0 14px !important;border-radius:99px !important;background:#000 !important;color:#fff !important;font-size:11px !important;font-weight:600 !important;display:inline-flex !important;align-items:center !important;gap:6px !important;width:auto !important;height:34px !important;line-height:34px !important;border:none !important;cursor:pointer !important;white-space:nowrap !important">
                     <span style="font-size:13px"><x-icon name="scan-line"/></span> Scan Barcode
                 </button>
                 <button type="button" class="figma-bell-btn figma-bell-btn-light" title="Notifikasi" onclick="window.location='{{ route('dashboard', 'notif') }}'">
@@ -261,7 +261,7 @@
                     $r === 'super' && $menu === 'resv' => 'panels.resv-super',
                     $r === 'super' && $menu === 'elib' => 'panels.elib-super',
                     $r === 'super' && $menu === 'reports' => 'panels.reports-super',
-                    $r === 'admin' && $menu === 'circ' => 'panels.mem',
+                    $r === 'admin' && $menu === 'circ' => 'panels.circ',
                     $r === 'admin' && $menu === 'resv' => 'panels.resv-admin',
                     $r === 'admin' && $menu === 'notif' => 'panels.elib-admin',
                     default => 'panels.' . $menu,
@@ -291,4 +291,50 @@
         <button class="btn" type="button" style="width:100%;margin-top:18px" onclick="closeModal('contact-modal')">Tutup Jendela</button>
     </div>
 </div>
+{{-- Modal Pemindai Barcode — dipakai tombol "Scan Barcode" di topbar admin. --}}
+@if($r === 'admin')
+<div class="modal" id="barcode-scan-modal" role="dialog" aria-modal="true" aria-labelledby="barcode-scan-title" onclick="if(event.target === this) BarcodeScanner.close()">
+    <div class="modal-box" style="max-width:460px">
+        <button class="modal-close" type="button" onclick="BarcodeScanner.close()"><x-icon name="x"/></button>
+        <div class="lbl">PEMINDAI KAMERA</div>
+        <h2 id="barcode-scan-title" style="margin:4px 0 6px">Scan Barcode</h2>
+        <p style="font-size:12px;color:var(--m);margin:0 0 12px">Arahkan kamera ke barcode pada kartu anggota, label eksemplar, ISBN di sampul buku, atau kode transaksi.</p>
+
+        <div class="barcode-scan-stage">
+            <video id="barcode-scan-video" muted playsinline autoplay></video>
+            <div class="barcode-scan-frame" aria-hidden="true"></div>
+        </div>
+        <p class="barcode-scan-hint" id="barcode-scan-hint">Menyiapkan kamera…</p>
+
+        <div style="display:flex;gap:6px;margin-bottom:12px">
+            <button type="button" class="modal-btn-ghost" id="barcode-scan-torch" hidden onclick="BarcodeScanner.toggleTorch()" style="flex:1;background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px 10px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer">Senter</button>
+            <button type="button" class="modal-btn-ghost" id="barcode-scan-switch" hidden onclick="BarcodeScanner.switchCamera()" style="flex:1;background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:8px 10px;border-radius:8px;font-size:11.5px;font-weight:600;cursor:pointer">Ganti Kamera</button>
+        </div>
+
+        <form method="GET" action="{{ route('dashboard', 'stock') }}" id="barcode-scan-form">
+            <div class="modal-field">
+                <label class="modal-label" for="barcode-scan-target">Tujuan</label>
+                <select class="modal-select" name="target" id="barcode-scan-target">
+                    <option value="">Otomatis — dikenali dari bentuk kode</option>
+                    <option value="{{ route('dashboard', 'stock') }}">Koleksi Buku &amp; Eksemplar</option>
+                    <option value="{{ route('dashboard', 'circ') }}">Kelola Data Anggota</option>
+                    <option value="{{ route('dashboard', 'circ_return') }}">Proses Peminjaman &amp; Pengembalian</option>
+                    <option value="{{ route('dashboard', 'resv') }}">Reservasi Buku</option>
+                </select>
+            </div>
+            <div class="modal-field">
+                <label class="modal-label" for="barcode-scan-input">Kode / ISBN</label>
+                <input type="text" class="modal-select" name="q" id="barcode-scan-input" autocomplete="off" placeholder="Terisi otomatis dari kamera, atau ketik manual…">
+            </div>
+            <p id="barcode-scan-target-note" style="font-size:11px;color:var(--m);margin:0 0 14px">Tujuan ditentukan otomatis dari bentuk kode.</p>
+            <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+                <button type="button" class="modal-btn-ghost" onclick="BarcodeScanner.close()" style="background:#f3f4f6;border:1px solid var(--ln);color:var(--t);padding:9px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">Tutup</button>
+                <button type="submit" style="background:#153223;color:#fff;border:none;padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer"><x-icon name="search"/> Cari Sekarang</button>
+            </div>
+        </form>
+
+        <canvas id="barcode-scan-canvas" style="display:none"></canvas>
+    </div>
+</div>
+@endif
 @endsection
