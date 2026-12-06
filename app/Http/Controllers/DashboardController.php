@@ -18,9 +18,13 @@ class DashboardController extends Controller
 
         // Katalog ('cat') bukan item menu sidebar anggota, tetapi tetap boleh
         // dibuka lewat kotak pencarian di header portal anggota.
-        $isMemberCatalog = ($u['role'] ?? 'member') === 'member' && $menu === 'cat';
+        // Katalog ('cat') boleh dibuka semua peran, bukan hanya anggota. Menu
+        // admin tidak memuat 'cat', sehingga tanpa pengecualian ini setiap
+        // pencarian dari kotak topbar petugas dialihkan ke 'ov' dan kata
+        // kuncinya hilang — termasuk hasil pindai barcode.
+        $isCatalog = $menu === 'cat';
 
-        if (! $isMemberCatalog && ! in_array($menu, array_column($menus, 0), true)) {
+        if (! $isCatalog && ! in_array($menu, array_column($menus, 0), true)) {
             $menu = 'ov';
         }
 
@@ -888,6 +892,78 @@ class DashboardController extends Controller
         return response()->stream($callback, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    /**
+     * Halaman cetak kartu anggota (barcode Code 128 dari nomor kartu/NIA).
+     */
+    public function printMemberCards(): \Illuminate\View\View
+    {
+        $lib = Library::load();
+
+        // Akun anggota ada di $accounts (id => ['name','role',...]). Hanya peran
+        // 'member' yang dicetak — admin & super tidak memakai kartu anggota.
+        $members = [];
+        foreach ($lib->accounts as $id => $acc) {
+            if (($acc['role'] ?? '') !== 'member') {
+                continue;
+            }
+            $members[] = [
+                'id' => (string) $id,
+                'name' => (string) ($acc['name'] ?? ''),
+                'status' => 'Aktif',
+                'expires' => null,
+            ];
+        }
+
+        return view('members.card-print', [
+            'lib' => $lib,
+            'members' => $members,
+            'printedBy' => session('user')['n'] ?? 'Petugas',
+            'printedAt' => Carbon::now()->translatedFormat('d F Y, H:i').' WIB',
+        ]);
+    }
+
+    /**
+     * Halaman cetak label barcode koleksi.
+     *
+     * Satu label per EKSEMPLAR, memakai barcode eksemplar itu sendiri — itulah
+     * kode yang menempel di rak dan dibaca pemindai. Bila data buku belum punya
+     * daftar eksemplar, label dicetak sekali per judul dengan kode judul.
+     */
+    public function printCollectionLabels(): \Illuminate\View\View
+    {
+        $lib = Library::load();
+
+        $labels = [];
+        foreach ($lib->books as $book) {
+            $copies = is_array($book['copies'] ?? null) ? $book['copies'] : [];
+            if ($copies === []) {
+                $labels[] = ['book' => $book, 'code' => $lib->copyCode((int) $book['id']), 'state' => '', 'index' => 1, 'total' => 1];
+                continue;
+            }
+
+            $index = 0;
+            $total = count($copies);
+            foreach ($copies as $copy) {
+                $index++;
+                $code = trim((string) ($copy['barcode'] ?? ''));
+                $labels[] = [
+                    'book' => $book,
+                    'code' => $code !== '' ? $code : $lib->copyCode((int) $book['id']),
+                    'state' => (string) ($copy['status'] ?? ''),
+                    'index' => $index,
+                    'total' => $total,
+                ];
+            }
+        }
+
+        return view('members.label-print', [
+            'lib' => $lib,
+            'labels' => $labels,
+            'printedBy' => session('user')['n'] ?? 'Petugas',
+            'printedAt' => Carbon::now()->translatedFormat('d F Y, H:i').' WIB',
         ]);
     }
 }

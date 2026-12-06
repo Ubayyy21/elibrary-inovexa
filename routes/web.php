@@ -62,6 +62,10 @@ Route::middleware(EnsureRole::class.':admin,super')->group(function () {
     Route::post('/sirkulasi', [DashboardController::class, 'lend'])->name('lend');
     Route::post('/sirkulasi/{id}/kembali', [DashboardController::class, 'giveBack'])->whereNumber('id')->name('return');
     Route::post('/stok', [DashboardController::class, 'addBook'])->name('stock.add');
+
+    // Halaman cetak mandiri (kartu anggota & label barcode koleksi).
+    Route::get('/anggota/cetak-kartu', [DashboardController::class, 'printMemberCards'])->name('members.cards.print');
+    Route::get('/stok/cetak-label', [DashboardController::class, 'printCollectionLabels'])->name('stock.labels.print');
 });
 
 // Super Admin

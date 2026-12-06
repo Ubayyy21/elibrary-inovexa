@@ -2528,43 +2528,119 @@ class Library
         return count(array_filter($this->notifications($u), fn ($x) => ($x['tone'] ?? '') === 'no' || ($x['tone'] ?? '') === 'warn'));
     }
 
-    public function barcodeSvg(string $code, int $scale = 2, int $height = 46): string
+    /**
+     * Barcode 1D asli -- Code 128 subset B, bisa dibaca pemindai/kamera.
+     *
+     * Sebelumnya method ini menggambar bar acak dari md5($code) tanpa start/stop
+     * code, jadi label cetakan aplikasi tidak mungkin terbaca mesin. Sekarang
+     * polanya menyandikan $code apa adanya sehingga cocok dengan tombol
+     * "Scan Barcode" (lihat resources/views/dashboard.blade.php).
+     *
+     * @param  string  $code    teks yang disandikan
+     * @param  int     $scale   lebar satu modul dalam px (dipakai lebar total)
+     * @param  int     $height  tinggi bar dalam px
+     * @param  int     $moduleHeight  tinggi modul teks/quiet zone; 0 = tanpa teks
+     */
+    public function barcodeSvg(string $code, int $scale = 2, int $height = 46, int $moduleHeight = 0): string
     {
+        // Pola Code 128 (lebar 6 elemen bergantian bar/spasi, nilai 0..3).
+        $patterns = [
+            '212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312', '132212', '221213',
+            '221312', '231212', '112232', '122132', '122231', '113222', '123122', '123221', '223211', '221132',
+            '221231', '213212', '223112', '312131', '311222', '321122', '321221', '312212', '322112', '322211',
+            '212123', '212321', '232121', '111323', '131123', '131321', '112313', '132113', '132311', '211313',
+            '231113', '231311', '112133', '112331', '132131', '113123', '113321', '133121', '313121', '211331',
+            '231131', '213113', '213311', '213131', '311123', '311321', '331121', '312113', '312311', '332111',
+            '314111', '221411', '431111', '111224', '111422', '121124', '121421', '141122', '141221', '112214',
+            '112412', '122114', '122411', '142112', '142211', '241211', '221114', '413111', '241112', '134111',
+            '111242', '121142', '121241', '114212', '124112', '124211', '411212', '421112', '421211', '212141',
+            '214121', '412121', '111143', '111341', '131141', '114113', '114311', '411113', '411311', '113141',
+            '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
+        ];
+        $stop = 106;
+
+        // Subset B hanya mencakup ASCII 32..127. Karakter di luar itu dibuang.
+        $clean = '';
+        foreach (str_split($code) as $ch) {
+            $ord = ord($ch);
+            if ($ord >= 32 && $ord <= 127) {
+                $clean .= $ch;
+            }
+        }
+        if ($clean === '') {
+            return '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"></svg>';
+        }
+
+        // Nilai data (subset B: ord - 32), lalu checksum modulo 103.
+        // checksum = START_B + Σ(nilai_karakter × posisi), posisi mulai dari 1.
+        $data = [];
+        $checksum = 104; // START B
+        $len = strlen($clean);
+        for ($i = 0; $i < $len; $i++) {
+            $v = $this->code128Value($clean[$i]);
+            $data[] = $v;
+            $checksum += $v * ($i + 1);
+        }
+
+        $values = array_merge([104], $data, [$checksum % 103, $stop]);
+
+        // Susun lebar bar/spasi menjadi rect.
         $bars = '';
         $x = 0;
-        $seed = md5('INX|'.$code);
-        $bits = [];
-        foreach (str_split($seed) as $h) {
-            $bits[] = decbin(hexdec($h));
-        }
-        $stream = str_pad(implode('', $bits), 0);
-
-        $isBar = true;
-        $i = 0;
-        while ($i < strlen($stream) - 1) {
-            $w = ((int) $stream[$i] + 1) * $scale;
-            if ($isBar) {
-                $bars .= sprintf('<rect x="%d" y="0" width="%d" height="%d" fill="%s"/>', $x, $w, $height, '#111');
+        foreach ($values as $value) {
+            $pattern = $patterns[$value];
+            for ($k = 0, $n = strlen($pattern); $k < $n; $k++) {
+                $w = ((int) $pattern[$k]) * $scale;
+                if ($k % 2 === 0) { // elemen genap = bar
+                    $bars .= sprintf('<rect x="%d" y="0" width="%d" height="%d" fill="#111"/>', $x, $w, $height);
+                }
+                $x += $w;
             }
-            $x += $w;
-            $isBar = ! $isBar;
-            $i++;
         }
 
-        $total = $x + $scale;
+        // Quiet zone 10 modul di kiri-kanan (wajib agar terbaca).
+        $quiet = 10 * $scale;
+        $total = $x + (2 * $quiet);
+
+        $text = '';
+        if ($moduleHeight > 0) {
+            $text = sprintf(
+                '<text x="%d" y="%d" text-anchor="middle" font-family="monospace" font-size="%d" fill="#111">%s</text>',
+                (int) ($total / 2), $height + $moduleHeight, (int) ($moduleHeight * 0.8),
+                htmlspecialchars($clean, ENT_QUOTES, 'UTF-8')
+            );
+        }
 
         return sprintf(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" preserveAspectRatio="none">%s</svg>',
-            $total,
-            $height,
-            $total,
-            $height,
-            $bars
+            '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">'
+            .'<rect x="0" y="0" width="%d" height="%d" fill="#fff"/>'
+            .'<g transform="translate(%d,0)">%s</g>%s</svg>',
+            $total, $height + $moduleHeight, $total, $height + $moduleHeight,
+            $total, $height + $moduleHeight,
+            $quiet, $bars, $text
         );
+    }
+
+    /** Nilai Code 128 subset B untuk satu karakter data. */
+    private function code128Value(string $ch): int
+    {
+        // Subset B: nilai = ord - 32 (cakupan ASCII 32..127).
+        return ord($ch) - 32;
     }
 
     public function barcodePayload(string $code): string
     {
         return 'INX;'.$code.';'.Carbon::today()->toDateString();
+    }
+
+    /**
+     * Kode eksemplar yang dipakai konsisten di label, kartu, dan tabel.
+     *
+     * Harus sama persis dengan teks yang tercetak di label, kalau tidak barcode
+     * menyandikan kode yang berbeda dari tulisannya dan hasil pindai salah.
+     */
+    public function copyCode(int $bookId): string
+    {
+        return 'BUK-'.str_pad((string) $bookId, 4, '0', STR_PAD_LEFT);
     }
 }
